@@ -44,17 +44,18 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 
 ## 3. Doğrudan DuckDB / Parquet Uç Noktaları
 
-- Tüm konuşmalar (~1.306.315 satır, `speaker_name ASC, tarih DESC` sıralı):
+- Tüm konuşmalar (~1.580.000+ satır, `speaker_name ASC, tarih DESC` sıralı):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/speeches.parquet`
-- Birleşim tam metinleri (~3.970 belge):
+- Birleşim tam metinleri (~4.990+ belge):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/documents.parquet`
 - Dönem parçaları (hızlı tarama için):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC.parquet` (1960–1964 Kıbrıs Cumhuriyeti Α΄ Dönem)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_3.parquet` (1977–1979 Γ΄ Dönem — Denktaş–Makarios / Kiprianu)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_8.parquet` (2002–2004 Η΄ Dönem — Annan Planı)
-  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_10.parquet` (2015–2016 Ι΄ Dönem)
-  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_11.parquet` (2016–2017 ΙΑ΄ Dönem — Crans-Montana)
-  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_12.parquet` (2021–2026 ΙΒ΄ Güncel Dönem)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_9.parquet` (2006–2011 Θ΄ Dönem — Hristofyas–Talat, tam yasama dönemi)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_10.parquet` (2011–2016 Ι΄ Dönem — Bankacılık krizi & müzakereler, tam yasama dönemi)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_11.parquet` (2016–2021 ΙΑ΄ Dönem — Crans-Montana & pandemi, tam yasama dönemi)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_12.parquet` (2021–2026 ΙΒ΄ Güncel Dönem, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KKTC_10.parquet` vb.
 
 Önemli sütunlar (`speeches.parquet`): `speech_id`, `doc_id`, `meclis` (`KKTC`, `KKTC_KM`, `KKTC_ARA`, `KTFD`, `KTFD_KM`, `KTY`, `TCM`, `KC`), `donem`, `birlesim`, `oturum`, `tarih` (`YYYY-MM-DD`), `turn_index`, `speaker_name`, `speaker_title`, `constituency`, `speaker_role`, `modifiers` (`Türkçe`, `Yunanca`, `Yunanca/Türkçe`), `text` (orijinal metin), `text_tr` (Yunanca→Türkçe yapay zekâ çevirisi, nullable), `word_count`, `source_file`, `source_url`.

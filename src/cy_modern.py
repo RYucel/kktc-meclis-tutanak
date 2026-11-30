@@ -21,8 +21,29 @@ from pathlib import Path
 
 import pymupdf
 
-from cy_parse import script_of, shape, strip_accents
+from cy_parse import script_of, shape, strip_accents as _cy_strip_accents
 from cy_translate import load_cache, lookup_translation
+
+_GREEK_LOOKALIKE_TRANS = str.maketrans({
+    "\u2206": "Δ",  # MATHEMATICAL INCREMENT -> GREEK CAPITAL DELTA
+    "\u2126": "Ω",  # OHM SIGN -> GREEK CAPITAL OMEGA
+    "\u00b5": "μ",  # MICRO SIGN -> GREEK SMALL MU
+    "\u03f4": "Θ",  # GREEK CAPITAL THETA SYMBOL
+    "\u03d1": "θ",  # GREEK THETA SYMBOL
+    "\u03d5": "φ",  # GREEK PHI SYMBOL
+    "\u03d6": "π",  # GREEK PI SYMBOL
+    "\u03f1": "ρ",  # GREEK RHO SYMBOL
+    "\u03f5": "ε",  # GREEK LUNATE EPSILON SYMBOL
+})
+
+
+def normalize_greek_pdf_text(text: str) -> str:
+    """Normalize mathematical/symbol Greek lookalikes (e.g. U+2206 ∆, U+2126 Ω) emitted by older PDF generators."""
+    return text.translate(_GREEK_LOOKALIKE_TRANS)
+
+
+def strip_accents(text: str) -> str:
+    return _cy_strip_accents(normalize_greek_pdf_text(text))
 
 pymupdf.TOOLS.mupdf_display_errors(False)
 
@@ -191,9 +212,6 @@ _ROSTER_BAD_SUBSTR = (
     "ΝΟΜΟΣΧΕΔ", "ΕΠΙΤΡΟΠ", "ΦΥΣΙΚ", "ΡΥΘΜΙΣ", "ΠΕΡΙΕΧΟΜ", "ΣΥΝΕΔΡ",
     "ΚΕΦΑΛΑΙ", "ΕΚΘΕΣ", "ΥΠΟΥΡΓ", "ΠΡΟΕΔΡ", "ΓΡΑΜΜΑΤ", "ΤΜΗΜ", "ΔΗΜΟΚΡΑΤ",
     "ΤΥΠΟΓΡΑΦ", "ΛΕΥΚΩΣ", "ΑΜΜΟΧΩΣΤ", "ΛΕΜΕΣ", "ΛΑΡΝΑΚ", "ΚΕΡΥΝ", "ΠΑΦΟ",
-    "ΔΥΝΑΜΕΙΣ", "ΣΥΜΜΑΧΙΑ", "ΕΚΠΑΙΔΕΥΤ", "ΔΗΜΟΣΙΑΣ", "ΣΥΣΤΗΜΑΤ", "ΥΓΕΙΑΣ",
-    "ΕΘΝΙΚ", "ΚΟΙΝΩΝΙΚ", "ΑΡΙΣΤΕΡ", "ΣΥΝΕΡΓΑΣ", "ΚΙΝΗΜΑ", "ΠΑΡΑΤΑΞ",
-    "ΚΟΜΜΑ", "ΣΟΣΙΑΛΙΣΤ", "ΠΟΛΙΤΩΝ", "ΑΝΕΞΑΡΤΗΤ", "ΛΑΙΚ",
 )
 
 _VOICELESS = set("πτκφθχσςξψΠΤΚΦΘΧΣΞΨ")
@@ -553,10 +571,20 @@ class PeriodSpeakerResolver:
             ])
         elif donem == 8:
             seed_pairs.extend(["ΧΡΙΣΤΟΦΙΑΣ ΔΗΜΗΤΡΗΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΤΑΣΣΟΣ", "ΑΝΑΣΤΑΣΙΑΔΗΣ ΝΙΚΟΣ", "ΛΥΣΣΑΡΙΔΗΣ ΒΑΣΟΣ"])
+        elif donem == 9:
+            seed_pairs.extend([
+                "ΧΡΙΣΤΟΦΙΑΣ ΔΗΜΗΤΡΗΣ", "ΚΑΡΟΓΙΑΝ ΜΑΡΙΟΣ", "ΑΝΑΣΤΑΣΙΑΔΗΣ ΝΙΚΟΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ",
+                "ΚΥΠΡΙΑΝΟΥ ΑΝΤΡΟΣ", "ΟΜΗΡΟΥ ΓΙΑΝΝΑΚΗΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΠΕΡΔΙΚΗΣ ΓΙΩΡΓΟΣ",
+                "ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ", "ΚΟΥΛΙΑΣ ΖΑΧΑΡΙΑΣ", "ΤΟΡΝΑΡΙΤΗΣ ΝΙΚΟΣ",
+            ])
         elif donem == 10:
-            seed_pairs.extend(["ΟΜΗΡΟΥ ΓΙΑΝΝΑΚΗΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΚΥΠΡΙΑΝΟΥ ΑΝΤΡΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ"])
+            seed_pairs.extend(["ΟΜΗΡΟΥ ΓΙΑΝΝΑΚΗΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΚΥΠΡΙΑΝΟΥ ΑΝΤΡΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ", "ΠΕΡΔΙΚΗΣ ΓΙΩΡΓΟΣ"])
         elif donem == 11:
-            seed_pairs.extend(["ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΚΥΠΡΙΑΝΟΥ ΑΝΤΡΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΔΗΜΗΤΡΙΟΥ ΑΝΝΙΤΑ"])
+            seed_pairs.extend([
+                "ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ", "ΑΔΑΜΟΥ ΑΔΑΜΟΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΚΥΠΡΙΑΝΟΥ ΑΝΤΡΟΣ",
+                "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΔΗΜΗΤΡΙΟΥ ΑΝΝΙΤΑ", "ΣΙΖΟΠΟΥΛΟΣ ΜΑΡΙΝΟΣ", "ΠΕΡΔΙΚΗΣ ΓΙΩΡΓΟΣ",
+                "ΧΡΙΣΤΟΥ ΧΡΙΣΤΟΣ", "ΚΟΥΛΙΑΣ ΖΑΧΑΡΙΑΣ", "ΣΤΕΦΑΝΟΥ ΣΤΕΦΑΝΟΣ",
+            ])
         elif donem == 12:
             seed_pairs.extend([
                 "ΔΗΜΗΤΡΙΟΥ ΑΝΝΙΤΑ", "ΚΟΥΛΙΑΣ ΖΑΧΑΡΙΑΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΣΤΕΦΑΝΟΥ ΣΤΕΦΑΝΟΣ",
@@ -589,10 +617,14 @@ class PeriodSpeakerResolver:
             return "Spiros Kiprianu" if iso_date < "1977-09-01" else "Alekos Mihailidis"
         if self.donem == 8:
             return "Dimitris Hristofyas"
+        if self.donem == 9:
+            # Dimitris Hristofyas became President of the Republic Feb 28, 2008; Marios Karoyan elected Speaker Mar 7, 2008
+            return "Dimitris Hristofyas" if iso_date < "2008-03-01" else "Marios Karoyan"
         if self.donem == 10:
             return "Yanakis Omiru"
         if self.donem == 11:
-            return "Dimitris Silluris"
+            # Dimitris Silluris resigned Oct 15, 2020; Adamos Adamu elected Speaker Oct 23, 2020
+            return "Dimitris Silluris" if iso_date <= "2020-10-15" else "Adamos Adamu"
         if self.donem == 12:
             return "Annita Dimitriu"
         return "Meclis Başkanı"
@@ -710,9 +742,15 @@ def classify_speaker_line(
             if "." in cand_in or len(cand_in.split()) >= 2:
                 paren_person = cand_in
 
-    # Clerk (`ΓΡΑΜΜΑΤΕΑΣ` / `ΓΡΑΜΜΑΤΕΥΣ` / OCR `ΤΕΥΣ`)
+    # Clerk (`ΓΡΑΜΜΑΤΕΑΣ` / `ΓΡΑΜΜΑΤΕΥΣ` / OCR `ΤΕΥΣ`) / Quaestor (`ΚΟΣΜΗΤΟΡΑΣ`) / Gallery (`ΑΚΡΟΑΤΗΣ`)
     if sh_nospace in ("TPAMMATEAZ", "TPAMMATEYZ", "TEYZ", "TPAMMATEIA") or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEAZ").ratio() >= 0.78 or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEYZ").ratio() >= 0.78:
         return "Katip", "katip", "Katip", "role", bool(paren_person), active_chair
+    if up_clean in ("ΚΟΣΜΗΤΟΡΑΣ", "ΚΟΣΜΗΤΩΡ") or up_clean.startswith("ΚΟΣΜΗΤΟΡΑΣ "):
+        return "İdare Amiri", "katip", "İdare Amiri", "role", bool(paren_person), active_chair
+    if up_clean in ("ΑΚΡΟΑΤΗΣ", "ΑΚΡΟΑΤΡΙΑ"):
+        return "Dinleyici", "milletvekili_bakan", None, "role", False, active_chair
+    if up_clean == "ΑΚΡΟΑΤΕΣ":
+        return "Dinleyiciler", "milletvekili_bakan", None, "role", False, active_chair
 
     # President of the House (`ΠΡΟΕΔΡΟΣ` + 1977 Latin-OCR `nPOEb.POL`)
     if sh_nospace == "HPOEAPOZ" or difflib.SequenceMatcher(None, sh_nospace, "HPOEAPOZ").ratio() >= 0.82 or raw_lab.upper().startswith("NPOE"):
@@ -731,18 +769,19 @@ def classify_speaker_line(
             return active_chair, "gecici_baskan", "Geçici Başkan", "deputy_chair_carried", False, active_chair
         return "Geçici Başkan", "gecici_baskan", "Geçici Başkan", "role", False, active_chair
 
-    # Unidentified MP(s) (`ΒΟΥΛΕΥΤΗΣ` / `ΒΟΥΛΕΥΤΡΙΑ` / `ΒΟΥΛΕΥΤΕΣ` / `ΒΟΥΛΕΥΤΑΙ`)
-    if sh_nospace in ("BOYAEΥTHZ", "BOYAEYTHZ", "BOYAEYTPIA"):
+    # Unidentified MP(s) (`ΒΟΥΛΕΥΤΗΣ` / `ΒΟΥΛΕΥΤΡΙΑ` / `ΒΟΥΛΕΥΤΕΣ` / `ΒΟΥΛΕΥΤΑΙ` / `ΒΟΥΛΕΥΤΡΙΕΣ`)
+    if sh_nospace in ("BOYAEΥTHZ", "BOYAEYTHZ") or up_clean in ("ΒΟΥΛΕΥΤΗΣ", "ΒΟΥΛΕΥΤΡΙΑ"):
         return "Bir Milletvekili", "milletvekili_bakan", None, "role", False, active_chair
-    if sh_nospace in ("BOYAEYTEZ", "BOYAEYTAI"):
+    if sh_nospace in ("BOYAEYTEZ", "BOYAEYTAI") or up_clean in ("ΒΟΥΛΕΥΤΕΣ", "ΒΟΥΛΕΥΤΑΙ", "ΒΟΥΛΕΥΤΡΙΕΣ"):
         return "Milletvekilleri", "milletvekili_bakan", None, "role", False, active_chair
 
-    # Ministers (`ΥΠΟΥΡΓΟΣ ...`)
-    if up_clean.startswith("ΥΠΟΥΡΓΟΣ"):
+    # Ministers / Deputy Ministers (`ΥΠΟΥΡΓΟΣ ...` / `ΥΦΥΠΟΥΡΓΟΣ ...`)
+    if up_clean.startswith("ΥΠΟΥΡΓΟΣ") or up_clean.startswith("ΥΦΥΠΟΥΡΓΟΣ"):
+        title_tr = "Müsteşar / Bakan Yardımcısı" if up_clean.startswith("ΥΦΥΠΟΥΡΓΟΣ") else "Bakan"
         if paren_person:
             nm, mth = resolver.resolve_person_token(paren_person)
-            return nm, "milletvekili_bakan", "Bakan", f"minister_{mth}", True, active_chair
-        return "Bakan", "milletvekili_bakan", "Bakan", "role", False, active_chair
+            return nm, "milletvekili_bakan", title_tr, f"minister_{mth}", True, active_chair
+        return title_tr, "milletvekili_bakan", title_tr, "role", False, active_chair
 
     # Regular MP (`Γ. ΠΕΡΔΙΚΗΣ:`, `ΑΝΤΡΟΣ ΚΥΠΡΙΑΝΟΥ:`)
     nm, mth = resolver.resolve_person_token(raw_lab)
@@ -764,6 +803,7 @@ def parse_sitting(
 ) -> tuple[dict, list[dict]]:
     """Parse one sitting's extracted pages into `(doc_row, speech_rows)`."""
     trans_cache = trans_cache or {}
+    pages = [normalize_greek_pdf_text(p) for p in pages]
     yy_hdr, birlesim_hdr = extract_header_meta(pages[0] if pages else "", file_title)
     yy = forced_yy if forced_yy is not None else yy_hdr
     birlesim = birlesim_hdr or seq_in_day
@@ -932,30 +972,35 @@ def parse_sitting(
     return doc_row, speeches
 
 
-_PARTY_HEADER_MAP = [
-    ("ΔΗΣΥ", "DİSİ"),
-    ("ΑΚΕΛ", "AKEL"),
-    ("ΔΗΚΟ", "DİKO"),
-    ("ΕΛΑΜ", "ELAM"),
-    ("ΕΔΕΚ", "EDEK"),
-    ("ΔΗΠΑ", "DİPA"),
-    ("ΚΙΝΗΜΑ ΟΙΚΟΛΟΓΩΝ", "Ekologlar"),
-    ("ΟΙΚΟΛΟΓΩΝ", "Ekologlar"),
-    ("ΑΝΕΞΑΡΤΗΤΟΙ", "Bağımsız"),
-    ("ΜΗ ΕΓΓΕΓΡΑΜΜΕΝΟΙ", "Bağımsız"),
-]
+_PARTY_HEADER_MAP = {
+    "ΔΗΣΥ": "DİSİ",
+    "ΔΗΜΟΚΡΑΤΙΚΟΣ ΣΥΝΑΓΕΡΜΟΣ": "DİSİ",
+    "ΑΚΕΛ": "AKEL",
+    "ΔΗΚΟ": "DİKO",
+    "ΔΗΜΟΚΡΑΤΙΚΟ ΚΟΜΜΑ": "DİKO",
+    "ΕΛΑΜ": "ELAM",
+    "ΕΔΕΚ": "EDEK",
+    "ΚΙΝΗΜΑ ΣΟΣΙΑΛΔΗΜΟΚΡΑΤΩΝ": "EDEK",
+    "ΔΗΠΑ": "DİPA",
+    "ΕΥΡΩΚΟ": "EVROKO",
+    "ΕΥΡΩΠΑΙΚΟ ΚΟΜΜΑ": "EVROKO",
+    "ΣΥΜΜΑΧΙΑ ΠΟΛΙΤΩΝ": "Vatandaşlar İttifakı",
+    "ΚΙΝΗΜΑ ΑΛΛΗΛΕΓΓΥΗ": "Dayanışma Hareketi",
+    "ΑΛΛΗΛΕΓΓΥΗ": "Dayanışma Hareketi",
+    "ΚΙΝΗΜΑ ΟΙΚΟΛΟΓΩΝ": "Ekologlar",
+    "ΟΙΚΟΛΟΓΩΝ": "Ekologlar",
+    "ΑΝΕΞΑΡΤΗΤΟΙ": "Bağımsız",
+    "ΑΝΕΞΑΡΤΗΤΟΣ": "Bağımsız",
+}
 
 
 def harvest_attendance_with_parties(pages: list[str]) -> list[tuple[str, str]]:
-    """Extract `(CLEAN_EL_PAIR, party_tr)` from post-sitting attendance rolls (party-grouped in 2021-2026)."""
-    tail = "\n".join(pages[max(0, len(pages) - 8) :])
+    """Extract `(CLEAN_EL_PAIR, party_tr)` from post-sitting attendance rolls (party-grouped in modern terms)."""
+    tail = normalize_greek_pdf_text("\n".join(pages[max(0, len(pages) - 8) :]))
     m_end = _END_SITTING_RE.search(tail)
     if not m_end:
         return []
     att = tail[m_end.end() :]
-    m_toc = re.search(r"\b(?:ΠΕΡΙΕΧΟΜΕΝΑ|ΑΠΟΝΤΕΣ)\b", att, re.I)
-    if m_toc:
-        att = att[: m_toc.start()]
     pat = re.compile(
         r"\b([Α-ΩΆ-ΏἈ-῿][α-ωά-ώἀ-ῷϊϋΐΰ]{2,20}\s+[Α-ΩΆ-ΏἈ-῿][α-ωά-ώἀ-ῷϊϋΐΰ]{2,20}(?:\s+(?:Στέλλα|Σκεύη))?)\b"
     )
@@ -965,9 +1010,11 @@ def harvest_attendance_with_parties(pages: list[str]) -> list[tuple[str, str]]:
         s = re.sub(r"\s+", " ", ln.strip())
         if not s:
             continue
-        up_ln = re.sub(r"[^Α-Ω]+", " ", clean_greek_token(s)).strip()
+        up_ln = re.sub(r"[^Α-Ω]+", " ", strip_accents(s).upper()).strip()
+        if any(tok in up_ln for tok in ("ΠΕΡΙΕΧΟΜΕΝΑ", "ΑΠΟΝΤΕΣ", "ΑΠΟΥΣΙΑΖΟΝΤΕΣ")):
+            break
         matched_party = False
-        for k, v in _PARTY_HEADER_MAP:
+        for k, v in _PARTY_HEADER_MAP.items():
             if up_ln == k or up_ln.startswith(k + " ") or (len(k) >= 8 and k in up_ln):
                 cur_party = v
                 matched_party = True
@@ -981,10 +1028,114 @@ def harvest_attendance_with_parties(pages: list[str]) -> list[tuple[str, str]]:
             up = clean_greek_token(m.group(1))
             if len(up.split()) not in (2, 3):
                 continue
+            if up in ("ΝΕΕΣ ΔΥΝΑΜΕΙΣ", "ΔΗΜΟΚΡΑΤΙΚΗ ΠΑΡΑΤΑΞΗ"):
+                continue
             if any(bad in up for bad in _ROSTER_BAD_SUBSTR):
                 continue
             found.append((up, cur_party))
     return found
+
+
+_GR_MONTH_STEMS = (
+    ("ΙΑΝΟΥΑΡ", 1), ("ΦΕΒΡΟΥΑΡ", 2), ("ΜΑΡΤ", 3), ("ΑΠΡΙΛ", 4), ("ΜΑΙ", 5),
+    ("ΙΟΥΝ", 6), ("ΙΟΥΛ", 7), ("ΑΥΓΟΥΣΤ", 8), ("ΣΕΠΤΕΜΒΡ", 9), ("ΟΚΤΩΒΡ", 10),
+    ("ΝΟΕΜΒΡ", 11), ("ΔΕΚΕΜΒΡ", 12),
+)
+_SKIP_TOC_RE = re.compile(
+    r"(?:ΣΕΛΙΔΑ\s*Α|SELIDA|SAMPLE|Binder\d|Πρακτικά\s+της\s+Βουλής|Παρόντες|"
+    r"appendixes|part\s*[12]|^«|Βουλευτική\s+Περίοδος|Ερώτηση\s+με\s+αρ|ΠΑΡΑΡΤΗΜΑ|^\d+\s*\(\d+\)\s*$)",
+    re.I,
+)
+
+
+def parse_toc_date(title: str) -> str | None:
+    """Parse a sitting ISO date from a parliament.cy consolidated PDF bookmark title."""
+    s = title.replace("\u200e", "").replace("\u200f", "").strip()
+    # Skip full-session range headers like "13.09.2019 - 31.07.2020"
+    if len(re.findall(r"(?<!\d)\d{1,2}\.\d{1,2}\.(?:20\d{2}|\d{2})(?!\d)", s)) >= 2:
+        return None
+    # ISO YYYY-MM-DD (e.g. "praktiko2008-10-23")
+    m_iso = re.search(r"(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)", s)
+    if m_iso:
+        y, mo, d = int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))
+        if 1 <= d <= 31 and 1 <= mo <= 12:
+            return f"{y:04d}-{mo:02d}-{d:02d}"
+    # DD.MM.YYYY / DD.MM.YY / DD.0MM.YYYY / DD.MM-YYYY
+    m = re.search(r"(?<!\d)(\d{1,2})[./](0?\d{1,2})[./-](\d{2,4})(?!\d)", s)
+    if m:
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 100:
+            y += 2000
+        if 1 <= d <= 31 and 1 <= mo <= 12 and 1995 <= y <= 2035:
+            return f"{y:04d}-{mo:02d}-{d:02d}"
+    # Compact DDMMYYYY or DDMM.YYYY (e.g. "ΙΓ 01-05092013", "0707.2016")
+    m2 = re.search(r"(?<!\d)(\d{2})(\d{2})\.?(20\d{2})(?!\d)", s)
+    if m2:
+        d, mo, y = int(m2.group(1)), int(m2.group(2)), int(m2.group(3))
+        if 1 <= d <= 31 and 1 <= mo <= 12:
+            return f"{y:04d}-{mo:02d}-{d:02d}"
+    # Greek month name (e.g. "Έκτακτη συνεδρίαση 3ης Ιανουαρίου 2018")
+    up = strip_accents(s).upper()
+    m3 = re.search(r"(\d{1,2})(?:ΗΣ|Η|ΟΥ|ΑΣ|Α)?\s+([Α-Ω]+)\s+(20\d{2})", up)
+    if m3:
+        d, mon_s, y = int(m3.group(1)), m3.group(2), int(m3.group(3))
+        for stem, mo in _GR_MONTH_STEMS:
+            if mon_s.startswith(stem) and 1 <= d <= 31:
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+    return None
+
+
+def extract_volume_date_bounds(label: str) -> tuple[str | None, str | None]:
+    """Extract `(min_iso, max_iso)` session date bounds from a volume label like `(04.09.2020 - 20.05.2021)`."""
+    hits = re.findall(r"(\d{1,2})\.(\d{1,2})\.(20\d{2})", label)
+    if len(hits) >= 2:
+        d1, m1, y1 = int(hits[0][0]), int(hits[0][1]), int(hits[0][2])
+        d2, m2, y2 = int(hits[-1][0]), int(hits[-1][1]), int(hits[-1][2])
+        return f"{y1:04d}-{m1:02d}-{d1:02d}", f"{y2:04d}-{m2:02d}-{d2:02d}"
+    return None, None
+
+
+def extract_consolidated_sittings(
+    doc: pymupdf.Document,
+    vol_min_date: str | None = None,
+    vol_max_date: str | None = None,
+) -> list[tuple[str, int, int, str]]:
+    """Extract sorted `(title, start_0idx, end_0idx_excl, iso_date)` sitting spans from a consolidated PDF's TOC."""
+    n_total = len(doc)
+    raw_entries: list[tuple[int, str, str]] = []
+    seen_start: set[int] = set()
+    for _lvl, title_raw, pg_1 in doc.get_toc():
+        if pg_1 < 1 or pg_1 > n_total:
+            continue
+        title = title_raw.replace("\u200e", "").replace("\u200f", "").strip()
+        if _SKIP_TOC_RE.search(title):
+            continue
+        start_0 = pg_1 - 1
+        if start_0 in seen_start:
+            continue
+        iso_date = parse_toc_date(title)
+        out_of_bounds = bool(
+            iso_date
+            and vol_min_date
+            and vol_max_date
+            and (iso_date < vol_min_date or iso_date > vol_max_date)
+        )
+        if not iso_date or out_of_bounds:
+            # Fallback/verify against the first 25 lines of the sitting start page (fixes bookmark typos like 17.12.2021 -> 17.12.2020)
+            pg_head = normalize_greek_pdf_text("\n".join(doc[start_0].get_text("text").splitlines()[:25]))
+            hdr_date = parse_toc_date(pg_head)
+            if hdr_date:
+                iso_date = hdr_date
+        if not iso_date:
+            continue
+        seen_start.add(start_0)
+        raw_entries.append((start_0, title, iso_date))
+    raw_entries.sort(key=lambda x: x[0])
+    out: list[tuple[str, int, int, str]] = []
+    for i, (start_0, title, iso_date) in enumerate(raw_entries):
+        end_0 = max(start_0 + 1, raw_entries[i + 1][0]) if (i + 1) < len(raw_entries) else n_total
+        out.append((title, start_0, end_0, iso_date))
+    return out
 
 
 def build_consolidated_period(
@@ -1007,26 +1158,18 @@ def build_consolidated_period(
     day_seq: dict[str, int] = defaultdict(int)
 
     for v in vols:
-        pdf_path = vol_dir / f"{v['code']}.pdf"
+        pdf_path = Path(v["pdf_path"]) if v.get("pdf_path") else (vol_dir / f"{v['code']}.pdf")
         doc = pymupdf.open(pdf_path)
         n_total = len(doc)
-        toc = [t for t in doc.get_toc() if t[0] == 1 and "ΣΕΛΙΔΑ" not in t[1].upper()]
-        sittings_meta: list[tuple[str, int, int, str]] = []  # (title, start_0idx, end_0idx_excl, iso_date)
-        for ti, t_entry in enumerate(toc):
-            title_raw = t_entry[1].replace("\u200e", "").strip()
-            start_0 = max(0, int(t_entry[2]) - 1)
-            end_0 = max(start_0 + 1, int(toc[ti + 1][2]) - 1) if (ti + 1) < len(toc) else n_total
-            m_dt = re.search(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", title_raw)
-            if not m_dt:
-                continue
-            dd, mm, yyyy = int(m_dt.group(1)), int(m_dt.group(2)), int(m_dt.group(3))
-            iso_date = f"{yyyy:04d}-{mm:02d}-{dd:02d}"
-            sittings_meta.append((title_raw, start_0, end_0, iso_date))
 
-        # Check if volume needs ToUnicode repair
-        sample = "\n".join(doc[i].get_text("text") for i in range(min(5, n_total)))
+        # Sample evenly across the ENTIRE consolidated PDF + TOC start pages so mid-volume broken ToUnicode is never missed
+        step = max(1, n_total // 40)
+        probe_idx = set(range(0, n_total, step))
+        for _lvl, _t, pg_1 in doc.get_toc():
+            if 1 <= pg_1 <= n_total:
+                probe_idx.add(pg_1 - 1)
         tsrc = "pdf_digital"
-        if needs_tounicode_repair(sample):
+        if any(needs_tounicode_repair(doc[i].get_text("text")) for i in sorted(probe_idx)):
             nfix = fix_broken_tounicode(doc)
             if nfix > 0:
                 raw_bytes = doc.tobytes()
@@ -1034,16 +1177,24 @@ def build_consolidated_period(
                 doc = pymupdf.open("pdf", raw_bytes)
                 tsrc = "pdf_tounicode_repaired"
 
+        vmin, vmax = extract_volume_date_bounds(v.get("label", ""))
+        sittings_meta = extract_consolidated_sittings(doc, vol_min_date=vmin, vol_max_date=vmax)
+
         for title_raw, start_0, end_0, iso_date in sittings_meta:
             day_seq[iso_date] += 1
             seq = day_seq[iso_date]
             cache_file = page_cache_dir / f"D{donem}_{iso_date}_{seq:02d}.json"
+            use_cache = False
             if cache_file.exists():
                 cached = json.loads(cache_file.read_text(encoding="utf-8"))
-                pages = cached["pages"]
-                tsrc_use = cached["text_source"]
-            else:
-                pages = [doc[p_i].get_text("text") for p_i in range(start_0, end_0)]
+                # Invalidate stale cache if volume now needed ToUnicode repair or cached text still has U+03A2
+                if not (tsrc == "pdf_tounicode_repaired" and cached.get("text_source") != "pdf_tounicode_repaired"):
+                    if not any("\u03a2" in p for p in cached["pages"][:3]):
+                        pages = [normalize_greek_pdf_text(p) for p in cached["pages"]]
+                        tsrc_use = cached["text_source"]
+                        use_cache = True
+            if not use_cache:
+                pages = [normalize_greek_pdf_text(doc[p_i].get_text("text")) for p_i in range(start_0, end_0)]
                 tsrc_use = tsrc
                 cache_file.write_text(
                     json.dumps({"pages": pages, "text_source": tsrc_use}, ensure_ascii=False),
@@ -1057,7 +1208,7 @@ def build_consolidated_period(
         doc.close()
         print(f"  [Consolidated {v['code']}] {len(sittings_meta)} sittings ({n_total} pages)", flush=True)
 
-    valid_pairs = [pair for pair, cnt in roster_counts.most_common() if cnt >= 6]
+    valid_pairs = [pair for pair, cnt in roster_counts.most_common() if cnt >= 3]
     resolver = PeriodSpeakerResolver(donem, valid_pairs)
 
     # Map canonical name -> top party vote

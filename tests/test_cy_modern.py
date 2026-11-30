@@ -164,3 +164,39 @@ def test_harvest_attendance_with_parties_and_ib_page_offset() -> None:
     ]
 
 
+def test_parse_toc_date_variants_and_chair_transitions() -> None:
+    assert cm.parse_toc_date("ΘΑ03-19.10.2006") == "2006-10-19"
+    assert cm.parse_toc_date("ΘΒ03-18.10.07") == "2007-10-18"
+    assert cm.parse_toc_date("Ar.07-13.11-2008") == "2008-11-13"
+    assert cm.parse_toc_date("praktiko2008-10-23") == "2008-10-23"
+    assert cm.parse_toc_date("ΙΓ 01-05092013") == "2013-09-05"
+    assert cm.parse_toc_date("ΙΔ΄12 - 04.012.2014") == "2014-12-04"
+    assert cm.parse_toc_date("I EKTAKTI΄ 06 - 0707.2016") == "2016-07-07"
+    assert cm.parse_toc_date("Έκτακτη συνεδρίαση 3ης Ιανουαρίου 2018") == "2018-01-03"
+    assert cm.parse_toc_date("ΙΑ΄ Βουλευτική Περίοδος - Σύνοδος Δ΄ - 13.09.2019 - 31.07.2020_") is None
+
+    r9 = cm.PeriodSpeakerResolver(9, [])
+    assert r9.default_president("2007-10-04") == "Dimitris Hristofyas"
+    assert r9.default_president("2008-03-07") == "Marios Karoyan"
+
+    r11 = cm.PeriodSpeakerResolver(11, [])
+    assert r11.default_president("2020-10-15") == "Dimitris Silluris"
+    assert r11.default_president("2020-10-23") == "Adamos Adamu"
+
+    # Mathematical U+2206 (∆) and Ohm U+2126 (Ω) lookalikes must normalize cleanly to Greek Δ/Ω
+    r10 = cm.PeriodSpeakerResolver(10, ["ΟΜΗΡΟΥ ΓΙΑΝΝΑΚΗΣ", "ΦΥΤΤΗΣ ΣΟΦΟΚΛΗΣ"])
+    _, sp_math = cm.parse_sitting(
+        pages=["ΠΡΟΕ\u2206ΡΟΣ:\nΚηρύσσω την έναρξη.\nΠΡΟΕ\u2206ΡΕΥ\u2126Ν:\n(Σ. ΦΥΤΤΗΣ)\nΕυχαριστώ.\nΚΟΣΜΗΤΟΡΑΣ:\nΈγινε."],
+        text_source="pdf_digital",
+        donem=10,
+        iso_date="2011-08-26",
+        seq_in_day=1,
+        file_title="I_A.pdf",
+        source_url="https://www.parliament.cy/i_a.pdf",
+        resolver=r10,
+    )
+    assert [s["speaker_name"] for s in sp_math] == ["Yanakis Omiru", "Sofoklis Fittis", "İdare Amiri"]
+
+
+
+

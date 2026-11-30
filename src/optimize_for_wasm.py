@@ -77,6 +77,10 @@ EXTRA_SEARCH_ALIASES = {
     "Prodromos Prodromu": ["prodromos prodromou"],
     "Takis Hacıdimitriu": ["takis hadjidemetriou"],
     "Con Potamitis": ["yangos potamitis", "yiangos potamitis", "yorgos potamitis"],
+    "Marios Karoyan": ["marios garoyian", "marios karoyian"],
+    "Adamos Adamu": ["adamos adamou"],
+    "Hristos Purguridis": ["christos pourgourides", "hristos pourgourides"],
+    "Hristos Hristu": ["christos christou"],
 }
 
 # Ordered newest -> oldest for the UI term switcher
@@ -102,6 +106,7 @@ TERM_CATALOG = [
     ("KC", 12, "Kıbrıs Cumhuriyeti · ΙΒ΄ Dönem", "2021–2026", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 11, "Kıbrıs Cumhuriyeti · ΙΑ΄ Dönem", "2016–2021", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 10, "Kıbrıs Cumhuriyeti · Ι΄ Dönem", "2011–2016", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
+    ("KC", 9, "Kıbrıs Cumhuriyeti · Θ΄ Dönem", "2006–2011", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 8, "Kıbrıs Cumhuriyeti · Η΄ Dönem", "2001–2006", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 3, "Kıbrıs Cumhuriyeti · Γ΄ Dönem", "1976–1981", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", None, "Kıbrıs Cumhuriyeti · Α΄ Dönem", "1960–1964", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
