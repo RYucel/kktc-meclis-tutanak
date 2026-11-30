@@ -1127,6 +1127,19 @@ function formatDateTR(iso) {
   return dy ? `${dy} ${mo} ${yr}` : `${mo} ${yr}`;
 }
 
+// Cookie-less, anonymous Cloudflare Workers Analytics Engine beacon (no cookies, no IPs, no user IDs)
+function trackEvent(type, payload = {}) {
+  try {
+    if (location.hostname !== 'kktcmeclisarsivi.org' && location.hostname !== 'www.kktcmeclisarsivi.org') return;
+    const body = JSON.stringify({ type, ...payload });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/event', new Blob([body], { type: 'application/json' }));
+    } else {
+      fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    }
+  } catch (_) {}
+}
+
 // OCR spelling variants of frequent words (built by src/ocr_quality.py --variants); optional, loaded in background
 let ocrVariants = null;
 fetch('./ocr_variants.json').then(r => (r.ok ? r.json() : null)).then(j => { ocrVariants = j; }).catch(() => {});
@@ -1584,6 +1597,7 @@ function updateTermsBadgeForWing() {
 
 function setActiveWing(wing, { updateHistory = true, runCurrent = true } = {}) {
   activeWing = ['north', 'cy', 'compare'].includes(wing) ? wing : 'north';
+  if (updateHistory) trackEvent('wing', { wing: activeWing });
   $('wing-north').classList.toggle('active', activeWing === 'north');
   $('wing-cy').classList.toggle('active', activeWing === 'cy');
   $('wing-compare').classList.toggle('active', activeWing === 'compare');
@@ -1679,7 +1693,11 @@ function setActiveView(view, updateHistory = true) {
   $('tab-topics').setAttribute('aria-selected', String(isTopics));
   if (isTerms) renderTermsDirectory();
   if (isTopics) renderTopicsView();
-  if (updateHistory) syncUrl();
+  if (updateHistory) {
+    if (isTerms) trackEvent('term', { wing: activeWing, target: activeTermId });
+    if (isTopics) trackEvent('topic', { wing: activeWing, target: activeTermId });
+    syncUrl();
+  }
 }
 
 function renderSynonymBanner() {
@@ -2605,6 +2623,13 @@ async function runComparison() {
     ]);
     const msTaken = Math.round(performance.now() - t0);
     compareItems = { north: northRes.rows, cy: cyRes.rows, terms: tt.highlightTerms };
+    trackEvent('compare', {
+      wing: 'compare',
+      target: activeMilestoneId || topicId || '',
+      query: q,
+      count: (northRes.total || 0) + (cyRes.total || 0),
+      ms: msTaken,
+    });
     setEngineStatus('ok', `İki meclis karşılaştırması tamamlandı (${msTaken.toLocaleString('tr-TR')} ms) · DuckDB-WASM`);
     $('compare-results').innerHTML = `
       <div class="compare-grid">
@@ -2709,6 +2734,16 @@ async function runSearch(offset = 0) {
     const ms = Math.round(performance.now() - t0);
     lastQueryState = { fromSql, whereSql: w.sql, orderSql, terms: w.terms };
     lastItems = rows;
+    if (offset === 0) {
+      trackEvent('search', {
+        wing: activeWing,
+        target: meclisSel ? (donemSel ? `${meclisSel}:${donemSel}` : meclisSel) : (activeTopicFilter?.id || ''),
+        speaker: w.resolved[0] || '',
+        query: $('q').value.trim(),
+        count: total,
+        ms,
+      });
+    }
 
     setEngineStatus('ok', `Son sorgu ${ms.toLocaleString('tr-TR')} ms · DuckDB-WASM (sunucusuz)`);
     const fromN = total ? offset + 1 : 0;
@@ -2901,6 +2936,11 @@ async function openSpeechById(id, speaker) {
 function openSpeechDrawer(item) {
   $('drawer-backdrop').classList.add('open');
   setSpeechParam(item.speech_id);
+  trackEvent('speech_read', {
+    wing: item.meclis === 'KC' ? 'cy' : 'north',
+    target: item.meclis ? (item.donem ? `${item.meclis}:${item.donem}` : item.meclis) : '',
+    speaker: item.speaker_name || '',
+  });
   $('drawer-title').textContent = `${item.speaker_name} · ${item.tarih ? formatDateTR(item.tarih) : 'Tarihsiz'}`;
   $('drawer-sub').innerHTML = `${escHtml(item.meclis)} ${item.donem ? 'Dönem ' + item.donem : ''} ${item.birlesim ? item.birlesim + '. Birleşim' : ''} · <a href="${escHtml(item.source_url)}" target="_blank" rel="noopener" style="color:var(--crimson)">${escHtml(item.source_file)} ↗</a>`;
 
@@ -2991,6 +3031,7 @@ $('btn-export').onclick = async () => {
     a.download = 'kktc_tutanak_sonuclar.csv';
     a.click();
     URL.revokeObjectURL(a.href);
+    trackEvent('export', { wing: activeWing, count: rows.length });
   } finally {
     $('btn-export').textContent = 'CSV İndir (maks. 500)';
   }
@@ -3183,6 +3224,7 @@ $('terms-nav').onclick = e => {
   activeTermId = pill.dataset.term;
   termFilterQuery = '';
   termFilterDistrict = '';
+  trackEvent('term', { wing: activeWing, target: activeTermId });
   renderTermsDirectory();
   syncUrl();
 };
@@ -3196,6 +3238,7 @@ $('topics-nav').onclick = e => {
   const pill = e.target.closest('.term-pill');
   if (!pill) return;
   activeTermId = pill.dataset.term;
+  trackEvent('topic', { wing: activeWing, target: activeTermId });
   renderTopicsView();
   syncUrl();
 };
@@ -3509,6 +3552,7 @@ function initWebMCP() {
     callTool: async (name, args = {}) => {
       const t = byName.get(String(name));
       if (!t) throw new Error(`Unknown WebMCP tool: ${name}`);
+      trackEvent('webmcp', { target: String(name) });
       return t.execute(args || {});
     },
   };
