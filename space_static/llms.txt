@@ -46,12 +46,12 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 
 - Tüm konuşmalar (~1.580.000+ satır, `speaker_name ASC, tarih DESC` sıralı):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/speeches.parquet`
-- Birleşim tam metinleri (~4.990+ belge):
+- Birleşim tam metinleri (~5.070+ belge):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/documents.parquet`
 - Dönem parçaları (hızlı tarama için):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC.parquet` (1960–1964 Kıbrıs Cumhuriyeti Α΄ Dönem)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_3.parquet` (1977–1979 Γ΄ Dönem — Denktaş–Makarios / Kiprianu)
-  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_8.parquet` (2002–2004 Η΄ Dönem — Annan Planı)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_8.parquet` (2001–2006 Η΄ Dönem — Annan Planı & AB Üyeliği, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_9.parquet` (2006–2011 Θ΄ Dönem — Hristofyas–Talat, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_10.parquet` (2011–2016 Ι΄ Dönem — Bankacılık krizi & müzakereler, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_11.parquet` (2016–2021 ΙΑ΄ Dönem — Crans-Montana & pandemi, tam yasama dönemi)

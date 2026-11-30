@@ -1055,8 +1055,8 @@ const CY_PARLIAMENT_PERIODS = [
   { id: 'KC:5', donem: 5, label: 'Ε΄ Dönem (1985–1991)', years: '1985–1991', note: '1985–1991 tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
   { id: 'KC:6', donem: 6, label: 'ΣΤ΄ Dönem (1991–1996)', years: '1991–1996', note: '1991–1996 tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
   { id: 'KC:7', donem: 7, label: 'Ζ΄ Dönem (1996–2001)', years: '1996–2001', note: 'AB katılım müzakereleri başlangıcı (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
-  { id: 'KC:8', donem: 8, label: 'Η΄ Dönem (2001–2006)', years: '2001–2006', priority: true, liveNote: '2002–2004 Annan Planı, Referandum & AB Üyeliği dönemi (128 birleşim) yayında', note: 'Annan Planı, 2004 Referandumu & AB Üyeliği dönemi.' },
-  { id: 'KC:9', donem: 9, label: 'Θ΄ Dönem (2006–2011)', years: '2006–2011', priority: true, liveNote: '2006–2011 Hristofyas–Talat müzakere süreci tam yasama dönemi (187 birleşim) yayında', note: 'Hristofyas–Talat müzakere süreci tam yasama dönemi.' },
+  { id: 'KC:8', donem: 8, label: 'Η΄ Dönem (2001–2006)', years: '2001–2006', priority: true, liveNote: '2001–2006 Annan Planı, Referandum & AB Üyeliği tam yasama dönemi (198 birleşim) yayında', note: 'Annan Planı, 2004 Referandumu & AB Üyeliği dönemi.' },
+  { id: 'KC:9', donem: 9, label: 'Θ΄ Dönem (2006–2011)', years: '2006–2011', priority: true, liveNote: '2006–2011 Hristofyas–Talat müzakere süreci tam yasama dönemi (195 birleşim) yayında', note: 'Hristofyas–Talat müzakere süreci tam yasama dönemi.' },
   { id: 'KC:10', donem: 10, label: 'Ι΄ Dönem (2011–2016)', years: '2011–2016', priority: true, liveNote: '2011–2016 bankacılık krizi & müzakereler tam yasama dönemi (224 birleşim) yayında', note: 'Ekonomik kriz ve 2011–16 müzakereleri tam yasama dönemi.' },
   { id: 'KC:11', donem: 11, label: 'ΙΑ΄ Dönem (2016–2021)', years: '2016–2021', priority: true, liveNote: '2016–2021 Crans-Montana & pandemi tam yasama dönemi (176 birleşim) yayında', note: 'Crans-Montana Kıbrıs Konferansı & pandemi tam yasama dönemi.' },
   { id: 'KC:12', donem: 12, label: 'ΙΒ΄ Dönem (2021–2026)', years: '2021–2026', priority: true, liveNote: '2021–2026 güncel Temsilciler Meclisi tam yasama dönemi (185 birleşim) yayında', note: 'Güncel Temsilciler Meclisi dönemi.' },
@@ -2549,7 +2549,7 @@ function renderComparisonColumn(side, res, { q, fromYear, toYear, termsList }) {
     bodyHtml = `
       <div class="cmp-notice">
         <strong>Kıbrıs Cumhuriyeti Ara Dönem Bilgisi:</strong><br>
-        Şu an sistemde <strong>1960–1964</strong>, <strong>1977–1979</strong> (Denktaş–Makarios), <strong>2002–2004</strong> (Annan Planı) ve <strong>2006–2026</strong> (son 20 yıl kesintisiz: Θ΄, Ι΄, ΙΑ΄, ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> ara yılları bir sonraki adımda eklenecektir.
+        Şu an sistemde <strong>1960–1964</strong>, <strong>1977–1979</strong> (Denktaş–Makarios) ve <strong>2001–2026</strong> (son 25 yıl kesintisiz: Η΄, Θ΄, Ι΄, ΙΑ΄, ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> ara yılları bir sonraki adımda eklenecektir.
         <div style="margin-top:10px">
           <button type="button" class="btn-ghost" id="cmp-try-1963">2002–2004 Annan Planı Karşılaştırmasını Gör →</button>
         </div>
@@ -2669,7 +2669,7 @@ async function runSearch(offset = 0) {
   if (route.emptyWindow) {
     $('results-count').textContent = '0 konuşma bulundu';
     $('btn-export').style.display = 'none';
-    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi için yayındaki dönemler: 1960–1964, 1977–1979, 2002–2004 ve 2006–2026 (20 yıl kesintisiz).</div>`;
+    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi için yayındaki dönemler: 1960–1964, 1977–1979 ve 2001–2026 (25 yıl kesintisiz).</div>`;
     $('pager').innerHTML = '';
     return;
   }
@@ -3257,7 +3257,7 @@ function buildWebMcpTools() {
   return [
     {
       name: 'search_speeches',
-      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-64, 1977-79, 2002-04, and continuous 2006-2026 live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
+      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-64, 1977-79, and continuous 2001-2026 live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',
@@ -3363,8 +3363,8 @@ function buildWebMcpTools() {
           filter: { query: q || null, topic_id: topicId || null, from_year: fromYear || null, to_year: toYear || null },
           coverage: {
             north_years: '1963-2026',
-            cyprus_republic_live_years: '1960-1964, 1977-1979, 2002-2004, 2006-2026',
-            cyprus_republic_planned_years: '1964-1976, 1980-2001, 2005',
+            cyprus_republic_live_years: '1960-1964, 1977-1979, 2001-2026',
+            cyprus_republic_planned_years: '1964-1976, 1980-2001',
           },
           north_turkish_cypriot: {
             total_speeches: north.total,
@@ -3475,7 +3475,7 @@ function buildWebMcpTools() {
       execute: async (args = {}) => ({
         wings: [
           { id: 'north', label: 'Kıbrıs Türk Meclisleri (1963–2026)', chambers: ['KKTC', 'KKTC_KM', 'KKTC_ARA', 'KTFD', 'KTFD_KM', 'KTY', 'TCM'] },
-          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-1964, 1977-1979, 2002-2004, 2006-2026', bilingual_translated_pct: 100 },
+          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-1964, 1977-1979, 2001-2026', bilingual_translated_pct: 100 },
           { id: 'compare', label: 'İki Mecliste Karşılaştır (Yan Yana)' },
         ],
         milestones: HISTORICAL_MILESTONES,
