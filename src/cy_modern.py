@@ -121,6 +121,7 @@ CANONICAL_NAME_OVERRIDES: dict[str, str] = {
     "ΠΟΥΡΓΟΥΡΙΔΗΣ ΧΡΙΣΤΟΣ": "Hristos Purguridis",
     "ΚΛΗΡΙΔΗΣ ΧΡΙΣΤΟΣ": "Hristos Klerides",
     "ΚΛΗΡΙΔΟΥ ΚΑΙΤΗ": "Keti Kleridu",
+    "ΚΛΗΡΙΔΗ ΚΑΙΤΗ": "Keti Kleridu",
     "ΧΡΙΣΤΟΥ ΧΡΙΣΤΟΣ": "Hristos Hristu",
     "ΧΡΙΣΤΟΥ ΑΝΔΡΕΑΣ": "Andreas Hristu",
     "ΘΕΟΠΕΜΠΤΟΥ ΧΑΡΑΛΑΜΠΟΣ": "Haralambos Teopemptu",
@@ -569,6 +570,13 @@ class PeriodSpeakerResolver:
                 "ΛΑΔΑΣ ΓΕΩΡΓΙΟΣ", "ΦΑΝΤΗΣ ΑΝΔΡΕΑΣ", "ΤΟΥΜΑΖΗΣ ΑΝΤΩΝΗΣ",
                 "ΑΣΤΖΙΑΝ ΑΝΤΡΑΝΙΚ", "ΠΑΥΛΑΚΗΣ ΠΑΥΛΟΣ", "ΝΕΜΙΤΣΑΣ ΤΑΚΗΣ",
             ])
+        elif donem == 7:
+            seed_pairs.extend([
+                "ΚΥΠΡΙΑΝΟΥ ΣΠΥΡΟΣ", "ΧΡΙΣΤΟΦΙΑΣ ΔΗΜΗΤΡΗΣ", "ΑΝΑΣΤΑΣΙΑΔΗΣ ΝΙΚΟΣ", "ΛΥΣΣΑΡΙΔΗΣ ΒΑΣΟΣ",
+                "ΠΑΠΑΔΟΠΟΥΛΟΣ ΤΑΣΣΟΣ", "ΟΜΗΡΟΥ ΓΙΑΝΝΑΚΗΣ", "ΚΑΤΣΟΥΡΙΔΗΣ ΝΙΚΟΣ", "ΜΑΤΣΑΚΗΣ ΜΑΡΙΟΣ",
+                "ΚΛΗΡΙΔΟΥ ΚΑΙΤΗ", "ΚΛΗΡΙΔΗΣ ΧΡΙΣΤΟΣ", "ΝΕΟΦΥΤΟΥ ΑΒΕΡΩΦ", "ΠΡΟΔΡΟΜΟΥ ΠΡΟΔΡΟΜΟΣ",
+                "ΒΑΣΙΛΕΙΟΥ ΑΝΔΡΟΥΛΑ", "ΘΕΟΧΑΡΟΥΣ ΕΛΕΝΗ", "ΠΟΥΡΓΟΥΡΙΔΗΣ ΧΡΙΣΤΟΣ", "ΣΥΛΛΟΥΡΗΣ ΔΗΜΗΤΡΗΣ",
+            ])
         elif donem == 8:
             seed_pairs.extend(["ΧΡΙΣΤΟΦΙΑΣ ΔΗΜΗΤΡΗΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΤΑΣΣΟΣ", "ΑΝΑΣΤΑΣΙΑΔΗΣ ΝΙΚΟΣ", "ΛΥΣΣΑΡΙΔΗΣ ΒΑΣΟΣ"])
         elif donem == 9:
@@ -612,9 +620,20 @@ class PeriodSpeakerResolver:
                 self.members_canon.append(canon)
 
     def default_president(self, iso_date: str) -> str:
+        if self.donem == 2:
+            # Glafkos Klerides (1970-1976), briefly Tasos Papadopulos acting Jul-Sep 1976
+            return "Glafkos Klerides" if iso_date < "1976-07-22" else "Tasos Papadopulos"
         if self.donem == 3:
             # Spiros Kiprianu became acting President of the Republic Aug 3, 1977; Alekos Mihailidis elected Speaker Sep 1977
             return "Spiros Kiprianu" if iso_date < "1977-09-01" else "Alekos Mihailidis"
+        if self.donem == 4:
+            return "Yeoryos Ladas"
+        if self.donem == 5:
+            return "Vasos Lisaridis"
+        if self.donem == 6:
+            return "Aleksis Galanos"
+        if self.donem == 7:
+            return "Spiros Kiprianu"
         if self.donem == 8:
             return "Dimitris Hristofyas"
         if self.donem == 9:
@@ -1051,32 +1070,32 @@ _SKIP_TOC_RE = re.compile(
 def parse_toc_date(title: str) -> str | None:
     """Parse a sitting ISO date from a parliament.cy consolidated PDF bookmark title."""
     s = title.replace("\u200e", "").replace("\u200f", "").strip()
-    # Skip full-session range headers like "13.09.2019 - 31.07.2020"
-    if len(re.findall(r"(?<!\d)\d{1,2}\.\d{1,2}\.(?:20\d{2}|\d{2})(?!\d)", s)) >= 2:
+    # Skip full-session range headers like "13.09.2019 - 31.07.2020" or "03.10.1996 - 31.07.1997"
+    if len(re.findall(r"(?<!\d)\d{1,2}\.\d{1,2}\.(?:(?:19|20)\d{2}|\d{2})(?!\d)", s)) >= 2:
         return None
     # ISO YYYY-MM-DD (e.g. "praktiko2008-10-23")
-    m_iso = re.search(r"(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)", s)
+    m_iso = re.search(r"(?<!\d)((?:19|20)\d{2})-(\d{2})-(\d{2})(?!\d)", s)
     if m_iso:
         y, mo, d = int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))
         if 1 <= d <= 31 and 1 <= mo <= 12:
             return f"{y:04d}-{mo:02d}-{d:02d}"
-    # DD.MM.YYYY / DD.MM.YY / DD.0MM.YYYY / DD.MM-YYYY
-    m = re.search(r"(?<!\d)(\d{1,2})[./](0?\d{1,2})[./-](\d{2,4})(?!\d)", s)
+    # DD.MM.YYYY / DD.MM.YY / DD.0MM.YYYY / DD.MM-YYYY (reject 3-digit filing codes like 23.11.007)
+    m = re.search(r"(?<!\d)(\d{1,2})[./](0?\d{1,2})[./-](\d{2}|\d{4})(?!\d)", s)
     if m:
         d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if y < 100:
-            y += 2000
-        if 1 <= d <= 31 and 1 <= mo <= 12 and 1995 <= y <= 2035:
+            y += 1900 if y >= 50 else 2000
+        if 1 <= d <= 31 and 1 <= mo <= 12 and 1960 <= y <= 2035:
             return f"{y:04d}-{mo:02d}-{d:02d}"
     # Compact DDMMYYYY or DDMM.YYYY (e.g. "ΙΓ 01-05092013", "0707.2016")
-    m2 = re.search(r"(?<!\d)(\d{2})(\d{2})\.?(20\d{2})(?!\d)", s)
+    m2 = re.search(r"(?<!\d)(\d{2})(\d{2})\.?((?:19|20)\d{2})(?!\d)", s)
     if m2:
         d, mo, y = int(m2.group(1)), int(m2.group(2)), int(m2.group(3))
         if 1 <= d <= 31 and 1 <= mo <= 12:
             return f"{y:04d}-{mo:02d}-{d:02d}"
-    # Greek month name (e.g. "Έκτακτη συνεδρίαση 3ης Ιανουαρίου 2018")
+    # Greek month name (e.g. "Έκτακτη συνεδρίαση 3ης Ιανουαρίου 2018", "3ης Οκτωβρίου 1996")
     up = strip_accents(s).upper()
-    m3 = re.search(r"(\d{1,2})(?:ΗΣ|Η|ΟΥ|ΑΣ|Α)?\s+([Α-Ω]+)\s+(20\d{2})", up)
+    m3 = re.search(r"(\d{1,2})(?:ΗΣ|Η|ΟΥ|ΑΣ|Α)?\s+([Α-Ω]+)\s+((?:19|20)\d{2})", up)
     if m3:
         d, mon_s, y = int(m3.group(1)), m3.group(2), int(m3.group(3))
         for stem, mo in _GR_MONTH_STEMS:
@@ -1086,8 +1105,8 @@ def parse_toc_date(title: str) -> str | None:
 
 
 def extract_volume_date_bounds(label: str) -> tuple[str | None, str | None]:
-    """Extract `(min_iso, max_iso)` session date bounds from a volume label like `(04.09.2020 - 20.05.2021)`."""
-    hits = re.findall(r"(\d{1,2})\.(\d{1,2})\.(20\d{2})", label)
+    """Extract `(min_iso, max_iso)` session date bounds from a volume label like `(03.10.1996 - 31.07.1997)`."""
+    hits = re.findall(r"(\d{1,2})\.(\d{1,2})\.((?:19|20)\d{2})", label)
     if len(hits) >= 2:
         d1, m1, y1 = int(hits[0][0]), int(hits[0][1]), int(hits[0][2])
         d2, m2, y2 = int(hits[-1][0]), int(hits[-1][1]), int(hits[-1][2])
@@ -1138,13 +1157,98 @@ def extract_consolidated_sittings(
     return out
 
 
+_FUZZY_OCR_MONTHS = (
+    (r"ΙΑΝ|ΙΑΝΟ|ΙΑΜΟ", 1), (r"ΦΕΒ|ΦΕΒΡ", 2), (r"ΜΑΡΤ", 3), (r"ΑΠΡΙΛ|ΑΠΡ", 4),
+    (r"ΜΑ[ΙΪΊ]|ΜΑΙΟΥ", 5), (r"ΙΟΥΝ", 6), (r"ΙΟΥΛ|ΙΟΥΑ", 7), (r"ΑΥΓΟ|ΑΥΓ", 8),
+    (r"ΣΕΠΤ", 9), (r"Ο[ΚΧΠ]Τ[ΩΟ]Β", 10), (r"ΝΟΕΜ", 11), (r"ΔΕΚΕΜ|ΛΕΚΕΜ", 12),
+)
+
+
+def parse_ocr_sitting_date(head_ocr: str, head_emb: str, vmin: str | None, vmax: str | None) -> str | None:
+    """Robustly parse sitting ISO date from OCR'd + embedded PDF headers within `[vmin, vmax]`."""
+    for txt in (head_ocr, head_emb):
+        d = parse_toc_date(txt)
+        if d and (not vmin or d >= vmin) and (not vmax or d <= vmax):
+            return d
+    if not (vmin and vmax):
+        return None
+    y_min, y_max = int(vmin[:4]), int(vmax[:4])
+    for txt in (head_ocr, head_emb):
+        for ln in txt.splitlines()[:18]:
+            up = strip_accents(ln).upper()
+            mo, m_pos = None, -1
+            for pat, mnum in _FUZZY_OCR_MONTHS:
+                mm = re.search(pat, up)
+                if mm:
+                    mo, m_pos = mnum, mm.start()
+                    break
+            if mo is None:
+                continue
+            left = up[max(0, m_pos - 16) : m_pos]
+            left_d = (
+                left.replace("Ί", "1").replace("Ι", "1").replace("L", "1").replace("|", "1")
+                .replace("Τ", "7").replace("Θ", "9").replace("Δ", "5").replace("Ο", "0").replace("Β", "8")
+            )
+            md = re.search(r"(\d{1,2})\s*(?:ΗΣ|Η|ΑΣ|Α|ΟΥ)?\s*$", left_d) or re.search(r"(\d{1,2})", left_d)
+            if not md:
+                continue
+            day = int(md.group(1))
+            if not (1 <= day <= 31):
+                continue
+            yr = y_min if mo >= 9 else y_max
+            cand = f"{yr:04d}-{mo:02d}-{day:02d}"
+            if vmin <= cand <= vmax:
+                return cand
+    return None
+
+
+def extract_ocr_volume_sittings(
+    ocr_pages: list[str],
+    doc: pymupdf.Document,
+    vol_min_date: str | None = None,
+    vol_max_date: str | None = None,
+) -> list[tuple[str, int, int, str]]:
+    """Split a scanned-with-Tesseract-OCR consolidated volume into sittings via top-of-page headers."""
+    n_total = len(ocr_pages)
+    # Pad bounds by ~15 days for safety
+    vmin = vol_min_date[:8] + "01" if vol_min_date else None
+    vmax = vol_max_date[:8] + "31" if vol_max_date else None
+    raw: list[tuple[int, str | None]] = []
+    for i, ptxt in enumerate(ocr_pages):
+        if i == 0:
+            continue
+        top_lines = [l.strip() for l in ptxt.splitlines() if l.strip()][:10]
+        if not top_lines:
+            continue
+        # Reject continuation body pages that start with a printed page number (e.g. "1553")
+        if re.fullmatch(r"[\d\.\-\|]{2,6}", top_lines[0]) and int(re.sub(r"\D", "", top_lines[0]) or "0") >= 10:
+            continue
+        head_ocr = "\n".join(top_lines)
+        up = strip_accents(head_ocr).upper()
+        has_banner = "ΠΡΑΚΤΙΚ" in up and ("ΣΥΝΟΔ" in up or "ΣΥΝΟΛΟΣ" in up or "ΒΟΥΛΕΥΤ" in up)
+        has_start = bool(re.search(r"ΣΥΝΕ[ΔΛ]Ρ|ΣUΝΕ|ΩΡΑ\s+ΕΝΑΡ|ΕΝΑΡΞΗΣ", up))
+        if has_banner and has_start:
+            head_emb = "\n".join(doc[i].get_text("text").splitlines()[:18]) if i < len(doc) else ""
+            dt = parse_ocr_sitting_date("\n".join(ptxt.splitlines()[:18]), head_emb, vmin, vmax)
+            raw.append((i, dt))
+    # Fill any rare missing OCR date from preceding sitting date (+1 day fallback so chronology stays exact)
+    out: list[tuple[str, int, int, str]] = []
+    last_dt = vol_min_date or "1996-10-01"
+    for idx, (start_0, dt) in enumerate(raw):
+        iso_date = dt or last_dt
+        last_dt = iso_date
+        end_0 = max(start_0 + 1, raw[idx + 1][0]) if (idx + 1) < len(raw) else n_total
+        out.append((f"OCR_SITTING_{idx + 1:02d}", start_0, end_0, iso_date))
+    return out
+
+
 def build_consolidated_period(
     vol_dir: Path,
     donem: int,
     out_dir: Path,
     translations_path: Path | None = None,
 ) -> dict:
-    """Split & parse consolidated multi-sitting `parliament.cy` PDFs (using PDF TOC bookmarks) into JSONL."""
+    """Split & parse consolidated multi-sitting `parliament.cy` PDFs (TOC bookmarks or Tesseract OCR JSON) into JSONL."""
     out_dir.mkdir(parents=True, exist_ok=True)
     vols = json.loads((vol_dir / "manifest.json").read_text(encoding="utf-8"))
     trans_cache = load_cache(translations_path) if (translations_path and translations_path.exists()) else {}
@@ -1161,24 +1265,29 @@ def build_consolidated_period(
         pdf_path = Path(v["pdf_path"]) if v.get("pdf_path") else (vol_dir / f"{v['code']}.pdf")
         doc = pymupdf.open(pdf_path)
         n_total = len(doc)
-
-        # Sample evenly across the ENTIRE consolidated PDF + TOC start pages so mid-volume broken ToUnicode is never missed
-        step = max(1, n_total // 40)
-        probe_idx = set(range(0, n_total, step))
-        for _lvl, _t, pg_1 in doc.get_toc():
-            if 1 <= pg_1 <= n_total:
-                probe_idx.add(pg_1 - 1)
-        tsrc = "pdf_digital"
-        if any(needs_tounicode_repair(doc[i].get_text("text")) for i in sorted(probe_idx)):
-            nfix = fix_broken_tounicode(doc)
-            if nfix > 0:
-                raw_bytes = doc.tobytes()
-                doc.close()
-                doc = pymupdf.open("pdf", raw_bytes)
-                tsrc = "pdf_tounicode_repaired"
-
         vmin, vmax = extract_volume_date_bounds(v.get("label", ""))
-        sittings_meta = extract_consolidated_sittings(doc, vol_min_date=vmin, vol_max_date=vmax)
+
+        ocr_pages: list[str] | None = None
+        if v.get("ocr_json") and Path(v["ocr_json"]).exists():
+            ocr_pages = json.loads(Path(v["ocr_json"]).read_text(encoding="utf-8"))["pages"]
+            tsrc = "pdf_ocr_tesseract_ell"
+            sittings_meta = extract_ocr_volume_sittings(ocr_pages, doc, vol_min_date=vmin, vol_max_date=vmax)
+        else:
+            # Sample evenly across the ENTIRE consolidated PDF + TOC start pages so mid-volume broken ToUnicode is never missed
+            step = max(1, n_total // 40)
+            probe_idx = set(range(0, n_total, step))
+            for _lvl, _t, pg_1 in doc.get_toc():
+                if 1 <= pg_1 <= n_total:
+                    probe_idx.add(pg_1 - 1)
+            tsrc = "pdf_digital"
+            if any(needs_tounicode_repair(doc[i].get_text("text")) for i in sorted(probe_idx)):
+                nfix = fix_broken_tounicode(doc)
+                if nfix > 0:
+                    raw_bytes = doc.tobytes()
+                    doc.close()
+                    doc = pymupdf.open("pdf", raw_bytes)
+                    tsrc = "pdf_tounicode_repaired"
+            sittings_meta = extract_consolidated_sittings(doc, vol_min_date=vmin, vol_max_date=vmax)
 
         for title_raw, start_0, end_0, iso_date in sittings_meta:
             day_seq[iso_date] += 1
@@ -1187,14 +1296,18 @@ def build_consolidated_period(
             use_cache = False
             if cache_file.exists():
                 cached = json.loads(cache_file.read_text(encoding="utf-8"))
-                # Invalidate stale cache if volume now needed ToUnicode repair or cached text still has U+03A2
+                # Invalidate stale cache if volume now needed ToUnicode repair or OCR source changed
                 if not (tsrc == "pdf_tounicode_repaired" and cached.get("text_source") != "pdf_tounicode_repaired"):
-                    if not any("\u03a2" in p for p in cached["pages"][:3]):
-                        pages = [normalize_greek_pdf_text(p) for p in cached["pages"]]
-                        tsrc_use = cached["text_source"]
-                        use_cache = True
+                    if not (tsrc == "pdf_ocr_tesseract_ell" and cached.get("text_source") != "pdf_ocr_tesseract_ell"):
+                        if not any("\u03a2" in p for p in cached["pages"][:3]):
+                            pages = [normalize_greek_pdf_text(p) for p in cached["pages"]]
+                            tsrc_use = cached["text_source"]
+                            use_cache = True
             if not use_cache:
-                pages = [normalize_greek_pdf_text(doc[p_i].get_text("text")) for p_i in range(start_0, end_0)]
+                if ocr_pages is not None:
+                    pages = [normalize_greek_pdf_text(ocr_pages[p_i]) for p_i in range(start_0, end_0)]
+                else:
+                    pages = [normalize_greek_pdf_text(doc[p_i].get_text("text")) for p_i in range(start_0, end_0)]
                 tsrc_use = tsrc
                 cache_file.write_text(
                     json.dumps({"pages": pages, "text_source": tsrc_use}, ensure_ascii=False),
