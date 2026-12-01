@@ -8841,5 +8841,403 @@
         "note": ""
       }
     ]
+  },
+  "KC:6": {
+    "meclis": "KC",
+    "donem": 6,
+    "partial": true,
+    "source": "https://www.parliament.cy",
+    "members": [
+      {
+        "name": "Tasos Mihailidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Doros Teodoru",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İsidoros Makridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Musiutas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Aristofanis Yeoryu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dimitris Kondidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kostas Konstandinu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yannakis Agapiu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Pavlos Papayeoryu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Avyerinos Papares",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristos Mavrokordatos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kimon Panayidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kikis Kazamias",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Filipu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Loris Lisiotis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Diofandos Hrisostomu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yanakis Omiru",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Anastasiadis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Lakis Teodulu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dimitris İliadis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristos Purguridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dimitris Silluris",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Leondios İerodiakonu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Muskos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kikis Yangu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Rolandis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Hristu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Efstatios Efstatiu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Katsuridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Avraam Andoniu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Renos Prendzas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Sofoklis Hacıyannis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Markos Kiprianu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Mihalakis Kiprianu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Rina Katselli",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Tasos Papadopulos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Sokratis Hasikos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Kukumas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Doros Hristodulidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Vasos Lisaridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristos Solomis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Takis Hacıdimitriu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İoannis Matsis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Pitokopitis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andonis Karas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dimitris Hristofyas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Keti Kleridu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İoannis Poyacis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Odiseas Dimitriu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Parisinos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İoannis İoannidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Timis Eftimiu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Tasos Sofokleus",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Alekos Markidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yannakis Kasulidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kostas İliadis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dinos Mihailidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kiprianu Markos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kleri Angelidu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristakis Katsambas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Glafkos Klerides",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Petros Kalayciyan",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryu Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Aleksis Galanos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yannakis Matsis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      }
+    ]
   }
 }

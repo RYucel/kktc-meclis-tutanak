@@ -1035,6 +1035,8 @@ const HISTORICAL_MILESTONES = [
     note: '1963–1964 Anayasa Krizi: Türk Cemaat Meclisi ile Temsilciler Meclisi eşzamanlı tutanakları yayında.' },
   { id: 'doruk_1977', label: '1977–79 Denktaş–Makarios', q: 'federasyon', topic: '', from: '1977', to: '1979', dual: true,
     note: '1977–1979 Denktaş–Makarios ve Denktaş–Kiprianu Doruk Anlaşmaları döneminde KTFD Meclisi ve Temsilciler Meclisi (Γ΄ Dönem) tartışmaları yayında.' },
+  { id: 'gali_1992', label: '1992–93 Gali Fikirler Dizisi', q: 'Gali', topic: '', from: '1992', to: '1993', dual: true,
+    note: '1992–1993 BM Genel Sekreteri Butros Gali’nin Fikirler Dizisi ve güven artırıcı önlemler her iki mecliste (KKTC & ΣΤ΄ Dönem Temsilciler Meclisi) yan yana yayında.' },
   { id: 'ab_1997', label: '1997–99 AB Katılım & S-300', q: 'Avrupa', topic: '', from: '1997', to: '1999', dual: true,
     note: '1997–1999 Lüksemburg Zirvesi, AB katılım müzakereleri ve S-300 krizi her iki mecliste (KKTC & Ζ΄ Dönem Temsilciler Meclisi) yan yana yayında.' },
   { id: 'annan_2002', label: '2002–04 Annan Planı', q: 'Annan', topic: '', from: '2002', to: '2004', dual: true,
@@ -1055,8 +1057,8 @@ const CY_PARLIAMENT_PERIODS = [
   { id: 'KC:3', donem: 3, label: 'Γ΄ Dönem (1976–1981)', years: '1976–1981', priority: true, liveNote: '1977–1979 Denktaş–Makarios & Kiprianu Doruk Anlaşmaları dönemi (124 birleşim) yayında', note: 'Denktaş–Makarios & Denktaş–Kiprianu Doruk Görüşmeleri dönemi.' },
   { id: 'KC:4', donem: 4, label: 'Δ΄ Dönem (1981–1985)', years: '1981–1985', note: '1981–1985 tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
   { id: 'KC:5', donem: 5, label: 'Ε΄ Dönem (1985–1991)', years: '1985–1991', note: '1985–1991 tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
-  { id: 'KC:6', donem: 6, label: 'ΣΤ΄ Dönem (1991–1996)', years: '1991–1996', note: '1991–1996 tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
-  { id: 'KC:7', donem: 7, label: 'Ζ΄ Dönem (1996–2001)', years: '1996–2001', priority: true, liveNote: '1996–2001 AB katılım müzakereleri & S-300 dönemi tam yasama dönemi (187 birleşim) yayında', note: 'AB katılım müzakereleri başlangıcı & S-300 dönemi.' },
+  { id: 'KC:6', donem: 6, label: 'ΣΤ΄ Dönem (1991–1996)', years: '1991–1996', priority: true, liveNote: '1991–1996 Gali Fikirler Dizisi & AB başvurusu tam yasama dönemi (174 birleşim) yayında', note: 'Gali Fikirler Dizisi & AB başvurusu tam yasama dönemi.' },
+  { id: 'KC:7', donem: 7, label: 'Ζ΄ Dönem (1996–2001)', years: '1996–2001', priority: true, liveNote: '1996–2001 AB katılım müzakereleri & S-300 dönemi tam yasama dönemi (194 birleşim) yayında', note: 'AB katılım müzakereleri başlangıcı & S-300 dönemi.' },
   { id: 'KC:8', donem: 8, label: 'Η΄ Dönem (2001–2006)', years: '2001–2006', priority: true, liveNote: '2001–2006 Annan Planı, Referandum & AB Üyeliği tam yasama dönemi (205 birleşim) yayında', note: 'Annan Planı, 2004 Referandumu & AB Üyeliği dönemi.' },
   { id: 'KC:9', donem: 9, label: 'Θ΄ Dönem (2006–2011)', years: '2006–2011', priority: true, liveNote: '2006–2011 Hristofyas–Talat müzakere süreci tam yasama dönemi (195 birleşim) yayında', note: 'Hristofyas–Talat müzakere süreci tam yasama dönemi.' },
   { id: 'KC:10', donem: 10, label: 'Ι΄ Dönem (2011–2016)', years: '2011–2016', priority: true, liveNote: '2011–2016 bankacılık krizi & müzakereler tam yasama dönemi (224 birleşim) yayında', note: 'Ekonomik kriz ve 2011–16 müzakereleri tam yasama dönemi.' },
@@ -2569,7 +2571,7 @@ function renderComparisonColumn(side, res, { q, fromYear, toYear, termsList }) {
     bodyHtml = `
       <div class="cmp-notice">
         <strong>Kıbrıs Cumhuriyeti Ara Dönem Bilgisi:</strong><br>
-        Şu an sistemde <strong>1960–1964</strong>, <strong>1977–1979</strong> (Denktaş–Makarios) ve <strong>1996–2026</strong> (son 30 yıl kesintisiz: Ζ΄, Η΄, Θ΄, Ι΄, ΙΑ΄, ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> ara yılları bir sonraki adımda eklenecektir.
+        Şu an sistemde <strong>1960–1964</strong>, <strong>1977–1979</strong> (Denktaş–Makarios) ve <strong>1991–2026</strong> (son 35 yıl kesintisiz: ΣΤ΄, Ζ΄, Η΄, Θ΄, Ι΄, ΙΑ΄, ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> ara yılları bir sonraki adımda eklenecektir.
         <div style="margin-top:10px">
           <button type="button" class="btn-ghost" id="cmp-try-1963">2002–2004 Annan Planı Karşılaştırmasını Gör →</button>
         </div>
@@ -2696,7 +2698,7 @@ async function runSearch(offset = 0) {
   if (route.emptyWindow) {
     $('results-count').textContent = '0 konuşma bulundu';
     $('btn-export').style.display = 'none';
-    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi için yayındaki dönemler: 1960–1964, 1977–1979 ve 1996–2026 (30 yıl kesintisiz).</div>`;
+    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi için yayındaki dönemler: 1960–1964, 1977–1979 ve 1991–2026 (35 yıl kesintisiz).</div>`;
     $('pager').innerHTML = '';
     return;
   }
@@ -3302,7 +3304,7 @@ function buildWebMcpTools() {
   return [
     {
       name: 'search_speeches',
-      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-64, 1977-79, and continuous 1996-2026 live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
+      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-64, 1977-79, and continuous 1991-2026 live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',
@@ -3408,8 +3410,8 @@ function buildWebMcpTools() {
           filter: { query: q || null, topic_id: topicId || null, from_year: fromYear || null, to_year: toYear || null },
           coverage: {
             north_years: '1963-2026',
-            cyprus_republic_live_years: '1960-1964, 1977-1979, 1996-2026',
-            cyprus_republic_planned_years: '1964-1976, 1980-1996',
+            cyprus_republic_live_years: '1960-1964, 1977-1979, 1991-2026',
+            cyprus_republic_planned_years: '1964-1976, 1980-1991',
           },
           north_turkish_cypriot: {
             total_speeches: north.total,
@@ -3520,7 +3522,7 @@ function buildWebMcpTools() {
       execute: async (args = {}) => ({
         wings: [
           { id: 'north', label: 'Kıbrıs Türk Meclisleri (1963–2026)', chambers: ['KKTC', 'KKTC_KM', 'KKTC_ARA', 'KTFD', 'KTFD_KM', 'KTY', 'TCM'] },
-          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-1964, 1977-1979, 1996-2026', bilingual_translated_pct: 100 },
+          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-1964, 1977-1979, 1991-2026', bilingual_translated_pct: 100 },
           { id: 'compare', label: 'İki Mecliste Karşılaştır (Yan Yana)' },
         ],
         milestones: HISTORICAL_MILESTONES,

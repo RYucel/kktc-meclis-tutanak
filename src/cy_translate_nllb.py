@@ -240,7 +240,10 @@ def main() -> None:
             for p_i, sent in pieces:
                 if has_greek(sent) or _GREEK_CHAR_RE.search(sent):
                     cleaned = normalize_greek_for_nllb(sent)
-                    toks = ["ell_Grek"] + sp_proc.encode_as_pieces(cleaned) + ["</s>"]
+                    sp_toks = sp_proc.encode_as_pieces(cleaned)
+                    if len(sp_toks) > 380:
+                        sp_toks = sp_toks[:380]
+                    toks = ["ell_Grek"] + sp_toks + ["</s>"]
                     flat_meta.append((c_i, p_i, True, str(len(flat_toks))))
                     flat_toks.append(toks)
                 else:
