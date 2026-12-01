@@ -114,7 +114,10 @@ TERM_CATALOG = [
     ("KC", 8, "Kıbrıs Cumhuriyeti · Η΄ Dönem", "2001–2006", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 7, "Kıbrıs Cumhuriyeti · Ζ΄ Dönem", "1996–2001", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 6, "Kıbrıs Cumhuriyeti · ΣΤ΄ Dönem", "1991–1996", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
+    ("KC", 5, "Kıbrıs Cumhuriyeti · Ε΄ Dönem", "1985–1991", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
+    ("KC", 4, "Kıbrıs Cumhuriyeti · Δ΄ Dönem", "1981–1985", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 3, "Kıbrıs Cumhuriyeti · Γ΄ Dönem", "1976–1981", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
+    ("KC", 2, "Kıbrıs Cumhuriyeti · Β΄ Dönem", "1970–1976", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", None, "Kıbrıs Cumhuriyeti · Α΄ Dönem", "1960–1964", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
 ]
 
