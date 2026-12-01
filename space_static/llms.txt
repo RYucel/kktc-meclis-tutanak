@@ -18,7 +18,7 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 2. `compare_parliaments`
    - İki meclis kanadında (`Kıbrıs Türk Meclisleri` vs `Kıbrıs Cumhuriyeti Temsilciler Meclisi`) eşzamanlı konu, dönem veya tarihsel dönüm noktası kıyaslaması yapar.
    - Parametreler: `{ query, topic_id, milestone_id, from_year, to_year, limit_per_side (1..20) }`
-   - Hazır `milestone_id` değerleri: `kurulus_1960`, `kriz_1963`, `doruk_1977`, `kktc_1983`, `vasiliu_1988`, `gali_1992`, `ab_1997`, `annan_2002`, `hristofyas_2008`, `kriz_2013`, `crans_2015`, `mulkiyet_su`.
+   - Hazır `milestone_id` değerleri: `kurulus_1960`, `kriz_1963`, `toplumlararasi_1968`, `darbe_1974`, `doruk_1977`, `kktc_1983`, `vasiliu_1988`, `gali_1992`, `ab_1997`, `annan_2002`, `hristofyas_2008`, `kriz_2013`, `crans_2015`, `mulkiyet_su`.
    - Çıktı: Her iki taraf için `total_speeches`, `top_speakers` ve `speeches` (Yunanca aslı + Türkçe çeviri).
 3. `get_speaker_profile`
    - Parametreler: `{ name }`
@@ -44,12 +44,13 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 
 ## 3. Doğrudan DuckDB / Parquet Uç Noktaları
 
-- Tüm konuşmalar (~1.725.000+ satır, `speaker_name ASC, tarih DESC` sıralı):
+- Tüm konuşmalar (~1.760.000+ satır, `speaker_name ASC, tarih DESC` sıralı):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/speeches.parquet`
-- Birleşim tam metinleri (~5.580+ belge):
+- Birleşim tam metinleri (~6.090+ belge):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/documents.parquet`
 - Dönem parçaları (hızlı tarama için):
-  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC.parquet` (1960–1964 Kıbrıs Cumhuriyeti Α΄ Dönem)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC.parquet` (1960–1970 Kıbrıs Cumhuriyeti Α΄ Dönem — kuruluş, anayasa krizi & toplumlararası görüşmeler, tam yasama dönemi)
+  `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_2.parquet` (1970–1976 Β΄ Dönem — toplumlararası görüşmeler & 1974 Kıbrıs Krizi, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_3.parquet` (1976–1981 Γ΄ Dönem — Denktaş–Makarios / Kiprianu, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_4.parquet` (1981–1985 Δ΄ Dönem — KKTC ilanı & müzakereler, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_5.parquet` (1985–1991 Ε΄ Dönem — Denktaş–Vasiliu, tam yasama dönemi)

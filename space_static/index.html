@@ -1033,6 +1033,10 @@ const HISTORICAL_MILESTONES = [
     note: 'Kıbrıs Cumhuriyeti kuruluş dönemi: belediyeler, bütçe ve anayasal yetki paylaşımı (Temsilciler Meclisi 1960–62 tutanakları yayında).' },
   { id: 'kriz_1963', label: '1963–64 Anayasa Krizi', q: 'anayasa', topic: '', from: '1963', to: '1964', dual: true,
     note: '1963–1964 Anayasa Krizi: Türk Cemaat Meclisi ile Temsilciler Meclisi eşzamanlı tutanakları yayında.' },
+  { id: 'toplumlararasi_1968', label: '1968–70 Toplumlararası Görüşmeler', q: 'görüşme', topic: '', from: '1968', to: '1970', dual: true,
+    note: '1968–1970 Denktaş–Klerides Toplumlararası Görüşmeleri döneminde Kıbrıs Türk Yönetimi (KTY) ve Temsilciler Meclisi (Α΄ Dönem) tartışmaları yan yana yayında.' },
+  { id: 'darbe_1974', label: '1974–75 Kıbrıs Krizi & Yeni Düzen', q: 'barış', topic: '', from: '1974', to: '1975', dual: true,
+    note: '1974 darbesi, Barış Harekâtı ve 1975 KTFD Kurucu Meclisi sürecinde Kuzey ve Güney meclisleri (KTY/KTFD & Β΄ Dönem Temsilciler Meclisi) yan yana yayında.' },
   { id: 'doruk_1977', label: '1977–79 Denktaş–Makarios', q: 'federasyon', topic: '', from: '1977', to: '1979', dual: true,
     note: '1977–1979 Denktaş–Makarios ve Denktaş–Kiprianu Doruk Anlaşmaları döneminde KTFD Meclisi ve Temsilciler Meclisi (Γ΄ Dönem) tartışmaları yayında.' },
   { id: 'kktc_1983', label: '1983–84 KKTC’nin İlanı', q: 'bağımsızlık', topic: '', from: '1983', to: '1984', dual: true,
@@ -1056,8 +1060,8 @@ const HISTORICAL_MILESTONES = [
 ];
 
 const CY_PARLIAMENT_PERIODS = [
-  { id: 'KC', donem: 1, label: 'Α΄ Dönem (1960–1970)', years: '1960–1970', liveNote: '1960–1964 (Synodos A–D) %100 Türkçe çevirili yayında · 1964–1970 sıradaki aşamada eklenecek' },
-  { id: 'KC:2', donem: 2, label: 'Β΄ Dönem (1970–1976)', years: '1970–1976', note: '1970–1976 dönem tutanakları (parliament.cy arşivinden sıradaki aşamada aktarılacak).' },
+  { id: 'KC', donem: 1, label: 'Α΄ Dönem (1960–1970)', years: '1960–1970', priority: true, liveNote: '1960–1970 kuruluş, anayasa krizi ve toplumlararası görüşmeler tam yasama dönemi (Synodos A–I) %100 Türkçe çevirili yayında', note: 'Kuruluş dönemi, 1963–64 Anayasa Krizi & 1968–70 Toplumlararası Görüşmeler tam yasama dönemi.' },
+  { id: 'KC:2', donem: 2, label: 'Β΄ Dönem (1970–1976)', years: '1970–1976', priority: true, liveNote: '1970–1976 toplumlararası görüşmeler, 1974 krizi ve sonrası tam yasama dönemi (%100 Türkçe çevirili) yayında', note: '1970–1976 toplumlararası görüşmeler, 1974 krizi & yeni düzen tam yasama dönemi.' },
   { id: 'KC:3', donem: 3, label: 'Γ΄ Dönem (1976–1981)', years: '1976–1981', priority: true, liveNote: '1976–1981 Denktaş–Makarios & Kiprianu Doruk Anlaşmaları tam yasama dönemi (164 birleşim) yayında', note: 'Denktaş–Makarios & Denktaş–Kiprianu Doruk Görüşmeleri dönemi.' },
   { id: 'KC:4', donem: 4, label: 'Δ΄ Dönem (1981–1985)', years: '1981–1985', priority: true, liveNote: '1981–1985 KKTC’nin ilanı & 1981–85 dönemi tam yasama dönemi (128 birleşim) yayında', note: '1981–1985 KKTC ilanı & Anayasa tartışmaları tam yasama dönemi.' },
   { id: 'KC:5', donem: 5, label: 'Ε΄ Dönem (1985–1991)', years: '1985–1991', priority: true, liveNote: '1985–1991 Denktaş–Vasiliu görüşmeleri tam yasama dönemi (206 birleşim) yayında', note: '1985–1991 Denktaş–Vasiliu doğrudan görüşmeleri tam yasama dönemi.' },
@@ -2053,7 +2057,7 @@ function renderActiveTermBody() {
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn-ghost" id="cy-open-north-same-yr">Aynı Yıllarda Kıbrıs Türk Meclisini Gör (${escHtml(cyPeriod.years)}) →</button>
-            <button type="button" class="btn-ghost" id="cy-jump-live-btn">Yayındaki 1960–1964 Dönemine Dön</button>
+            <button type="button" class="btn-ghost" id="cy-jump-live-btn">Yayındaki 1960–1970 Dönemine Dön</button>
           </div>
         </div>
         <div class="cmp-notice" style="margin-top:12px">
@@ -2575,7 +2579,7 @@ function renderComparisonColumn(side, res, { q, fromYear, toYear, termsList }) {
     bodyHtml = `
       <div class="cmp-notice">
         <strong>Kıbrıs Cumhuriyeti Ara Dönem Bilgisi:</strong><br>
-        Şu an sistemde <strong>1960–1964</strong> ve <strong>1976–2026</strong> (son 50 yıl kesintisiz: Γ΄, Δ΄, Ε΄, ΣΤ΄, Ζ΄, Η΄, Θ΄, Ι΄, ΙΑ΄, ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> ara yılları bir sonraki adımda eklenecektir.
+        Şu an sistemde <strong>1960–2026</strong> (66 yıl kesintisiz — 12/12 tam yasama dönemi: Α΄..ΙΒ΄ Dönemler) yayındadır. Seçtiğiniz <strong>${escHtml(fromYear || '')}–${escHtml(toYear || '')}</strong> aralığında bu filtreyle kayıt bulunamadı.
         <div style="margin-top:10px">
           <button type="button" class="btn-ghost" id="cmp-try-1963">2002–2004 Annan Planı Karşılaştırmasını Gör →</button>
         </div>
@@ -2702,7 +2706,7 @@ async function runSearch(offset = 0) {
   if (route.emptyWindow) {
     $('results-count').textContent = '0 konuşma bulundu';
     $('btn-export').style.display = 'none';
-    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi için yayındaki dönemler: 1960–1964 ve 1976–2026 (50 yıl kesintisiz).</div>`;
+    $('results').innerHTML = `<div class="empty-state"><strong>Seçili tarih aralığında yayında tutanak yok.</strong><br>Kıbrıs Cumhuriyeti Temsilciler Meclisi arşivi 1960–2026 (66 yıl kesintisiz — 12/12 tam yasama dönemi) yayındadır.</div>`;
     $('pager').innerHTML = '';
     return;
   }
@@ -3308,7 +3312,7 @@ function buildWebMcpTools() {
   return [
     {
       name: 'search_speeches',
-      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-64 and continuous 1976-2026 live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
+      description: 'Search Cyprus Turkish Parliaments (1963-2026) and Republic of Cyprus House of Representatives (1960-2026 continuous 66-year full archive, all 12 parliamentary terms live; bilingual Greek original + Turkish translation) by keyword, speaker name, parliamentary wing, year range, or unified topic_id.',
       annotations: { readOnlyHint: true },
       inputSchema: {
         type: 'object',
@@ -3414,8 +3418,8 @@ function buildWebMcpTools() {
           filter: { query: q || null, topic_id: topicId || null, from_year: fromYear || null, to_year: toYear || null },
           coverage: {
             north_years: '1963-2026',
-            cyprus_republic_live_years: '1960-1964, 1976-2026',
-            cyprus_republic_planned_years: '1964-1976',
+            cyprus_republic_live_years: '1960-2026 (66 years continuous, all 12 terms)',
+            cyprus_republic_planned_years: 'none (100% complete 1960-2026)',
           },
           north_turkish_cypriot: {
             total_speeches: north.total,
@@ -3526,7 +3530,7 @@ function buildWebMcpTools() {
       execute: async (args = {}) => ({
         wings: [
           { id: 'north', label: 'Kıbrıs Türk Meclisleri (1963–2026)', chambers: ['KKTC', 'KKTC_KM', 'KKTC_ARA', 'KTFD', 'KTFD_KM', 'KTY', 'TCM'] },
-          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-1964, 1976-2026', bilingual_translated_pct: 100 },
+          { id: 'cy', label: 'Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026)', chambers: ['KC'], live_years: '1960-2026', bilingual_translated_pct: 100 },
           { id: 'compare', label: 'İki Mecliste Karşılaştır (Yan Yana)' },
         ],
         milestones: HISTORICAL_MILESTONES,

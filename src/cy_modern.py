@@ -141,6 +141,40 @@ CANONICAL_NAME_OVERRIDES: dict[str, str] = {
     "ΔΙΠΛΑΡΟΣ ΕΥΘΥΜΙΟΣ": "Efthimios Diplaros",
     "ΠΑΠΑΔΟΥΡΗΣ ΣΤΑΥΡΟΣ": "Stavros Papaduris",
     "ΑΛΑΜΠΡΙΤΗΣ ΠΡΟΔΡΟΜΟΣ": "Prodromos Alambritis",
+    # 1960-1970 (A' Donem) & 1970-1976 (B' Donem) Greek Cypriot MPs matching cy_parse.GREEK_MEMBERS
+    "ΣΑΒΒΙΔΗΣ ΜΙΧΑΛΑΚΗΣ": "Mihalakis Savvidis",
+    "ΣΑΒΒΙΔΗΣ ΜΙΧΑΛΗΣ": "Mihalakis Savvidis",
+    "ΣΑΜΨΩΝ ΝΙΚΟΣ": "Nikos Sampson",
+    "ΣΤΥΛΙΑΝΟΥ ΠΕΤΡΟΣ": "Petros Stilyanu",
+    "ΤΟΜΠΑΖΟΣ ΓΕΩΡΓΙΟΣ": "Yorgos Tombazos",
+    "ΤΟΜΠΑΖΟΣ ΓΙΩΡΓΟΣ": "Yorgos Tombazos",
+    "ΚΟΣΙΗΣ ΝΙΚΟΣ": "Nikos Koşis",
+    "ΚΟΣΗΣ ΝΙΚΟΣ": "Nikos Koşis",
+    "ΔΗΜΗΤΡΙΑΔΗΣ ΛΕΛΛΟΣ": "Lellos Dimitriadis",
+    "ΧΑΤΖΗΧΑΡΟΣ ΧΑΡΙΔΗΜΟΣ": "Haridimos Hacıharos",
+    "ΦΑΝΟΣ ΚΩΝΣΤΑΝΤΙΝΟΣ": "Konstantinos Fanos",
+    "ΓΙΑΜΑΚΗΣ ΙΩΣΗΦ": "Yosif Yamakis",
+    "ΠΑΠΑΔΟΠΟΥΛΛΟΣ ΑΝΔΡΕΑΣ": "Andreas Papadopulos",
+    "ΠΑΠΑΔΟΠΟΥΛΟΣ ΑΝΔΡΕΑΣ": "Andreas Papadopulos",
+    "ΑΝΑΣΤΑΣΙΑΔΗΣ ΑΝΤΩΝΙΟΣ": "Antonios Anastasiadis",
+    "ΦΡΑΓΚΟΣ ΑΙΜΙΛΙΟΣ": "Emilios Frangos",
+    "ΜΙΧΑΗΛΙΔΗΣ ΧΡΙΣΤΟΔΟΥΛΟΣ": "Hristodulos Mihailidis",
+    "ΡΟΔΟΣΘΕΝΟΥΣ ΛΕΥΚΙΟΣ": "Lefkios Rodostenus",
+    "ΜΙΧΑΗΛΙΔΗΣ ΣΤΕΛΙΟΣ": "Stelyos Mihailidis",
+    "ΠΑΝΑΓΙΔΗΣ ΔΑΦΝΙΣ": "Dafnis Panayidis",
+    "ΠΑΥΛΟΥ ΠΑΥΛΟΣ": "Pavlos Pavlu",
+    "ΑΓΓΕΛΙΔΗΣ ΝΙΚΟΣ": "Nikos Angelidis",
+    "ΧΡΙΣΤΟΔΟΥΛΙΔΗΣ ΚΩΣΤΑΣ": "Kostas Hristodulidis",
+    "ΚΑΡΣΕΡΑΣ ΑΝΔΡΕΑΣ": "Andreas Karseras",
+    "ΣΑΝΤΗΣ ΓΕΩΡΓΙΟΣ": "Yorgos Santis",
+    "ΤΟΥΜΑΖΗΣ ΠΑΝΑΓΙΩΤΗΣ": "Panayotis Tumazis",
+    "ΓΙΑΝΝΑΚΗΣ ΣΩΤΗΡΗΣ": "Sotiris Yannakis",
+    "ΤΖΙΡΚΩΤΗΣ ΓΕΩΡΓΙΟΣ": "Yorgos Cirkotis",
+    "ΔΗΜΗΤΡΙΑΔΗΣ ΧΡΥΣΗΣ": "Hrisis Dimitriadis",
+    "ΙΩΑΝΝΙΔΗΣ ΓΕΩΡΓΙΟΣ": "Yorgos Yoannidis",
+    "ΝΙΚΟΛΑΪΔΗΣ ΗΡΟΔΟΤΟΣ": "İrodotos Nikolaidis",
+    "ΝΙΚΟΛΑΙΔΗΣ ΗΡΟΔΟΤΟΣ": "İrodotos Nikolaidis",
+    "ΣΙΒΙΤΑΝΙΔΗΣ ΠΑΝΙΚΟΣ": "Panikos Sivitanidis",
 }
 
 # English/international spellings for 0ms autocomplete discoverability in speakers_index.json
@@ -561,13 +595,28 @@ class PeriodSpeakerResolver:
 
         # Seed with overrides active in all/specific periods + harvested attendance pairs
         seed_pairs = list(roster_el_pairs)
-        if donem == 2:
+        if donem == 1:
+            seed_pairs.extend([
+                "ΚΛΗΡΙΔΗΣ ΓΛΑΥΚΟΣ", "ΣΑΒΒΙΔΗΣ ΜΙΧΑΛΑΚΗΣ", "ΣΤΥΛΙΑΝΟΥ ΠΕΤΡΟΣ", "ΤΟΜΠΑΖΟΣ ΓΕΩΡΓΙΟΣ",
+                "ΚΟΣΙΗΣ ΝΙΚΟΣ", "ΔΗΜΗΤΡΙΑΔΗΣ ΛΕΛΛΟΣ", "ΛΥΣΣΑΡΙΔΗΣ ΒΑΣΟΣ", "ΧΑΤΖΗΧΑΡΟΣ ΧΑΡΙΔΗΜΟΣ",
+                "ΦΑΝΟΣ ΚΩΝΣΤΑΝΤΙΝΟΣ", "ΓΙΑΜΑΚΗΣ ΙΩΣΗΦ", "ΖΙΑΡΤΙΔΗΣ ΑΝΔΡΕΑΣ", "ΠΑΠΑΪΩΑΝΝΟΥ ΕΖΕΚΙΑΣ",
+                "ΠΑΠΑΔΟΠΟΥΛΛΟΣ ΑΝΔΡΕΑΣ", "ΑΝΑΣΤΑΣΙΑΔΗΣ ΑΝΤΩΝΙΟΣ", "ΦΡΑΓΚΟΣ ΑΙΜΙΛΙΟΣ",
+                "ΜΙΧΑΗΛΙΔΗΣ ΧΡΙΣΤΟΔΟΥΛΟΣ", "ΡΟΔΟΣΘΕΝΟΥΣ ΛΕΥΚΙΟΣ", "ΜΙΧΑΗΛΙΔΗΣ ΣΤΕΛΙΟΣ",
+                "ΠΟΤΑΜΙΤΗΣ ΙΩΑΝΝΗΣ", "ΠΑΝΑΓΙΔΗΣ ΔΑΦΝΙΣ", "ΠΑΥΛΟΥ ΠΑΥΛΟΣ", "ΑΓΓΕΛΙΔΗΣ ΝΙΚΟΣ",
+                "ΧΡΙΣΤΟΔΟΥΛΙΔΗΣ ΚΩΣΤΑΣ", "ΚΑΡΣΕΡΑΣ ΑΝΔΡΕΑΣ", "ΣΑΝΤΗΣ ΓΕΩΡΓΙΟΣ", "ΤΟΥΜΑΖΗΣ ΠΑΝΑΓΙΩΤΗΣ",
+                "ΜΙΧΑΗΛΙΔΗΣ ΧΑΡΑΛΑΜΠΟΣ", "ΓΙΑΝΝΑΚΗΣ ΣΩΤΗΡΗΣ", "ΤΖΙΡΚΩΤΗΣ ΓΕΩΡΓΙΟΣ", "ΠΟΣΚΩΤΗΣ ΣΤΑΥΡΟΣ",
+                "ΔΗΜΗΤΡΙΑΔΗΣ ΧΡΥΣΗΣ", "ΙΩΑΝΝΙΔΗΣ ΓΕΩΡΓΙΟΣ", "ΝΙΚΟΛΑΪΔΗΣ ΗΡΟΔΟΤΟΣ",
+                "ΣΙΒΙΤΑΝΙΔΗΣ ΠΑΝΙΚΟΣ", "ΓΙΑΓΚΟΥ ΑΝΔΡΕΑΣ", "ΠΑΡΑΣΚΕΥΑΪΔΗΣ ΦΕΙΔΙΑΣ",
+                "ΚΥΠΡΙΑΝΟΥ ΣΠΥΡΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΤΑΣΣΟΣ", "ΦΑΝΤΗΣ ΑΝΔΡΕΑΣ", "ΛΑΔΑΣ ΓΕΩΡΓΙΟΣ",
+            ])
+        elif donem == 2:
             seed_pairs.extend([
                 "ΚΛΗΡΙΔΗΣ ΓΛΑΥΚΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΤΑΣΣΟΣ", "ΛΥΣΣΑΡΙΔΗΣ ΒΑΣΟΣ", "ΠΑΠΑΪΩΑΝΝΟΥ ΕΖΕΚΙΑΣ",
                 "ΖΙΑΡΤΙΔΗΣ ΑΝΔΡΕΑΣ", "ΦΑΝΤΗΣ ΑΝΔΡΕΑΣ", "ΜΙΧΑΗΛΙΔΗΣ ΧΑΡΑΛΑΜΠΟΣ", "ΠΑΡΑΣΚΕΥΑΪΔΗΣ ΦΕΙΔΙΑΣ",
                 "ΛΑΔΑΣ ΓΕΩΡΓΙΟΣ", "ΧΡΙΣΤΟΦΙΔΗΣ ΧΡΙΣΤΟΦΟΡΟΣ", "ΔΗΜΗΤΡΙΟΥ ΠΑΝΑΓΙΩΤΗΣ", "ΕΥΔΟΚΑΣ ΤΑΚΗΣ",
                 "ΡΟΔΟΣΘΕΝΟΥΣ ΛΕΥΚΙΟΣ", "ΚΟΣΗΣ ΝΙΚΟΣ", "ΧΑΤΖΗΚΑΚΟΥ ΚΩΣΤΑΣ", "ΠΟΤΑΜΙΤΗΣ ΓΙΑΓΚΟΣ",
                 "ΠΟΣΚΩΤΗΣ ΣΤΑΥΡΟΣ", "ΤΟΥΜΑΖΗΣ ΑΝΤΩΝΗΣ", "ΠΑΥΛΑΚΗΣ ΠΑΥΛΟΣ", "ΝΕΜΙΤΣΑΣ ΤΑΚΗΣ",
+                "ΣΑΒΒΙΔΗΣ ΜΙΧΑΛΑΚΗΣ", "ΣΑΜΨΩΝ ΝΙΚΟΣ",
             ])
         elif donem == 3:
             seed_pairs.extend([
@@ -653,6 +702,8 @@ class PeriodSpeakerResolver:
                 self.members_canon.append(canon)
 
     def default_president(self, iso_date: str) -> str:
+        if self.donem == 1:
+            return "Glafkos Klerides"
         if self.donem == 2:
             # Glafkos Klerides (1970-1976), briefly Tasos Papadopulos acting Jul-Sep 1976
             return "Glafkos Klerides" if iso_date < "1976-07-22" else "Tasos Papadopulos"
@@ -794,8 +845,15 @@ def classify_speaker_line(
             if "." in cand_in or len(cand_in.split()) >= 2:
                 paren_person = cand_in
 
-    # Clerk (`ΓΡΑΜΜΑΤΕΑΣ` / `ΓΡΑΜΜΑΤΕΥΣ` / OCR `ΤΕΥΣ`) / Quaestor (`ΚΟΣΜΗΤΟΡΑΣ`) / Gallery (`ΑΚΡΟΑΤΗΣ`)
-    if sh_nospace in ("TPAMMATEAZ", "TPAMMATEYZ", "TEYZ", "TPAMMATEIA") or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEAZ").ratio() >= 0.78 or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEYZ").ratio() >= 0.78:
+    up_nospace = up_clean.replace(" ", "")
+
+    # Clerk (`ΓΡΑΜΜΑΤΕΑΣ` / `ΓΡΑΜΜΑΤΕΥΣ` / OCR `ΤΕΥΣ` / truncated `*ΜΑΤΕΥΣ`) / Quaestor (`ΚΟΣΜΗΤΟΡΑΣ`) / Gallery (`ΑΚΡΟΑΤΗΣ`)
+    if (
+        sh_nospace in ("TPAMMATEAZ", "TPAMMATEYZ", "TEYZ", "TPAMMATEIA")
+        or (len(up_nospace) <= 12 and up_nospace.endswith(("ΜΑΤΕΥΣ", "ΑΤΕΥΣ")))
+        or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEAZ").ratio() >= 0.78
+        or difflib.SequenceMatcher(None, sh_nospace, "TPAMMATEYZ").ratio() >= 0.78
+    ):
         return "Katip", "katip", "Katip", "role", bool(paren_person), active_chair
     if up_clean in ("ΚΟΣΜΗΤΟΡΑΣ", "ΚΟΣΜΗΤΩΡ") or up_clean.startswith("ΚΟΣΜΗΤΟΡΑΣ "):
         return "İdare Amiri", "katip", "İdare Amiri", "role", bool(paren_person), active_chair
@@ -804,16 +862,26 @@ def classify_speaker_line(
     if up_clean == "ΑΚΡΟΑΤΕΣ":
         return "Dinleyiciler", "milletvekili_bakan", None, "role", False, active_chair
 
-    # President of the House (`ΠΡΟΕΔΡΟΣ` + 1977 Latin-OCR `nPOEb.POL`)
-    if sh_nospace == "HPOEAPOZ" or difflib.SequenceMatcher(None, sh_nospace, "HPOEAPOZ").ratio() >= 0.82 or raw_lab.upper().startswith("NPOE"):
+    # President of the House (`ΠΡΟΕΔΡΟΣ` + 1977 Latin-OCR `nPOEb.POL` + left-margin truncated `*ΕΔΡΟΣ`)
+    if (
+        sh_nospace == "HPOEAPOZ"
+        or up_nospace in ("ΕΔΡΟΣ", "ΔΡΟΣ", "ΡΟΣ", "ΛΡΟΣ", "ΞΔΡΟΣ", "ΟΕΔΡΟΣ", "ΡΟΕΔΡΟΣ")
+        or difflib.SequenceMatcher(None, sh_nospace, "HPOEAPOZ").ratio() >= 0.82
+        or raw_lab.upper().startswith("NPOE")
+    ):
         if paren_person:
             nm, _ = resolver.resolve_person_token(paren_person)
             return nm, "baskan", "Meclis Başkanı", "chair_named", True, nm
         pres = resolver.default_president(iso_date)
         return pres, "baskan", "Meclis Başkanı", "chair_default", False, pres
 
-    # Acting / Deputy Chair (`ΠΡΟΕΔΡΕΥΩΝ` / `ΠΡΟΕΔΡΕΥΟΥΣΑ` / OCR `Ρ ΕΥΩΝ`)
-    if sh_nospace.startswith("HPOEAPEY") or sh_nospace in ("PEYON", "EYON") or difflib.SequenceMatcher(None, sh_nospace, "HPOEAPEYON").ratio() >= 0.78:
+    # Acting / Deputy Chair (`ΠΡΟΕΔΡΕΥΩΝ` / `ΠΡΟΕΔΡΕΥΟΥΣΑ` / OCR `Ρ ΕΥΩΝ` / truncated `*ΡΕΥΩΝ`)
+    if (
+        sh_nospace.startswith("HPOEAPEY")
+        or sh_nospace in ("PEYON", "EYON")
+        or (len(up_nospace) <= 12 and up_nospace.endswith(("ΡΕΥΩΝ", "ΔΡΕΥΩΝ")))
+        or difflib.SequenceMatcher(None, sh_nospace, "HPOEAPEYON").ratio() >= 0.78
+    ):
         if paren_person:
             nm, _ = resolver.resolve_person_token(paren_person)
             return nm, "gecici_baskan", "Geçici Başkan", "deputy_chair_named", True, nm
@@ -1192,21 +1260,29 @@ def extract_consolidated_sittings(
 
 _FUZZY_OCR_MONTHS = (
     (r"ΙΑΝ|ΙΑΝΟ|ΙΑΜΟ", 1), (r"ΦΕΒ|ΦΕΒΡ", 2), (r"ΜΑΡΤ", 3), (r"ΑΠΡΙΛ|ΑΠΡ", 4),
-    (r"ΜΑ[ΙΪΊ]|ΜΑΙΟΥ", 5), (r"ΙΟΥΝ", 6), (r"ΙΟΥΛ|ΙΟΥΑ", 7), (r"ΑΥΓΟ|ΑΥΓ", 8),
+    (r"ΜΑ['’΄\"\s]*[ΙΪΊΓ]?ΟΥ|ΜΑ[ΙΪΊ]", 5), (r"ΙΟΥΝ", 6), (r"ΙΟΥΛ|ΙΟΥΑ", 7), (r"ΑΥΓΟ|ΑΥΓ", 8),
     (r"ΣΕΠΤ", 9), (r"Ο[ΚΧΠ]Τ[ΩΟ]Β", 10), (r"ΝΟΕΜ", 11), (r"ΔΕΚΕΜ|ΛΕΚΕΜ", 12),
 )
 
 
+def _fix_ocr_years(s: str) -> str:
+    return re.sub(r"[ΙΊlL|\[\]]\s*9([6-9]\d)", r"19\1", s)
+
+
 def parse_ocr_sitting_date(head_ocr: str, head_emb: str, vmin: str | None, vmax: str | None) -> str | None:
     """Robustly parse sitting ISO date from OCR'd + embedded PDF headers within `[vmin, vmax]`."""
-    for txt in (head_ocr, head_emb):
+    ocr_fixed = _fix_ocr_years(head_ocr)
+    emb_fixed = _fix_ocr_years(head_emb)
+    ocr_top6 = "\n".join([l.strip() for l in ocr_fixed.splitlines() if l.strip()][:6])
+    emb_top6 = "\n".join([l.strip() for l in emb_fixed.splitlines() if l.strip()][:6])
+    for txt in (ocr_top6, emb_top6, ocr_fixed, emb_fixed):
         d = parse_toc_date(txt)
         if d and (not vmin or d >= vmin) and (not vmax or d <= vmax):
             return d
     if not (vmin and vmax):
         return None
     y_min, y_max = int(vmin[:4]), int(vmax[:4])
-    for txt in (head_ocr, head_emb):
+    for txt in (ocr_fixed, emb_fixed):
         for ln in txt.splitlines()[:18]:
             up = strip_accents(ln).upper()
             mo, m_pos = None, -1
@@ -1228,7 +1304,8 @@ def parse_ocr_sitting_date(head_ocr: str, head_emb: str, vmin: str | None, vmax:
             day = int(md.group(1))
             if not (1 <= day <= 31):
                 continue
-            yr = y_min if mo >= 9 else y_max
+            m_yr = re.search(r"(19[6-9]\d)", up)
+            yr = int(m_yr.group(1)) if m_yr else (y_min if mo >= 9 else y_max)
             cand = f"{yr:04d}-{mo:02d}-{day:02d}"
             if vmin <= cand <= vmax:
                 return cand
@@ -1253,16 +1330,24 @@ def extract_ocr_volume_sittings(
         top_lines = [l.strip() for l in ptxt.splitlines() if l.strip()][:10]
         if not top_lines:
             continue
-        # Reject continuation body pages that start with a printed page number (e.g. "1553")
-        if re.fullmatch(r"[\d\.\-\|]{2,6}", top_lines[0]) and int(re.sub(r"\D", "", top_lines[0]) or "0") >= 10:
-            continue
+        # Case A: Banner-style sitting headers (A_Z..A_I, B_A..B_F, KC:3..KC:7)
+        is_page_num0 = bool(re.fullmatch(r"[\d\.\-\|]{2,6}", top_lines[0]) and int(re.sub(r"\D", "", top_lines[0]) or "0") >= 10)
         head_ocr = "\n".join(top_lines)
         up = strip_accents(head_ocr).upper()
-        has_banner = "ΠΡΑΚΤΙΚ" in up and ("ΣΥΝΟΔ" in up or "ΣΥΝΟΛΟΣ" in up or "ΒΟΥΛΕΥΤ" in up)
-        has_start = bool(re.search(r"ΣΥΝΕ[ΔΛ]Ρ|ΣUΝΕ|ΩΡΑ\s+ΕΝΑΡ|ΕΝΑΡΞΗΣ", up))
-        if has_banner and has_start:
+        has_banner = ("ΠΡΑΚΤΙΚ" in up or "ΡΑΚΤΙΚ" in up) and any(
+            k in up for k in ("ΣΥΝΟΔ", "ΣΥΝΟΛ", "ΣΥΝΟΑ", "ΒΟΥΛΕΥΤ", "ΑΝΤΙΠΡΟΣΩΠ")
+        )
+        has_start = bool(re.search(r"ΣΥ[ΝΜ]+Ε[ΔΛ]Ρ|ΣUΝΕ|ΩΡΑ\s*\.?\s*[^\n]{0,6}ΕΝΑΡ|ΕΝΑΡΞ[ΕΗ]", up))
+        case_a = has_banner and has_start and not is_page_num0
+        # Case B: Compact 1964-1966 Gazette-style headers (A_E, A_ST) where line 0 is a page number
+        top6_raw = [strip_accents(l) for l in top_lines[:6]]
+        has_syn_hdr = any(re.search(r"ΣΥ[ΝΜ]+Ε[ΔΛ]ΡΙΑΣ[ΙΊ1]?Σ?", l) for l in top6_raw)
+        top6_up = "\n".join(l.upper() for l in top6_raw)
+        has_ora_start = bool(re.search(r"ΩΡΑ\s*\.?\s*[^\n]{0,6}(?:ΕΝΑΡ|ΝΑΡΞ)", top6_up))
+        case_b = has_syn_hdr and has_ora_start
+        if case_a or case_b:
             head_emb = "\n".join(doc[i].get_text("text").splitlines()[:18]) if i < len(doc) else ""
-            dt = parse_ocr_sitting_date("\n".join(ptxt.splitlines()[:18]), head_emb, vmin, vmax)
+            dt = parse_ocr_sitting_date(head_ocr, head_emb, vmin, vmax)
             raw.append((i, dt))
     # Fill any rare missing OCR date from preceding sitting date (+1 day fallback so chronology stays exact)
     out: list[tuple[str, int, int, str]] = []

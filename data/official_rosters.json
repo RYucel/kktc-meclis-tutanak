@@ -9873,5 +9873,417 @@
         "note": ""
       }
     ]
+  },
+  "KC:2": {
+    "meclis": "KC",
+    "donem": 2,
+    "label": "Kıbrıs Cumhuriyeti Temsilciler Meclisi · Β΄ Dönem (1970–1976)",
+    "years": "1970–1976",
+    "partial": false,
+    "source": "https://www.parliament.cy",
+    "members": [
+      {
+        "name": "Haralambos Mihailidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristos Kurtellaris",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kiriakos Papadimitriu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Emilios Frangos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Fidias Paraskevaidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Ksantos Kliridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristoforos Hristofidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Leandros Zahariadis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Emilios Mihailidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryos Zambas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Tasos Papadopulos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Vasos Lisaridis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kostas Hristodulidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryos Malliotis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Con Potamitis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İtinos Konstandinu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Mihalakis Sattidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Panayotis Dimitriu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Stavros Poskotis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İraklis Hacıirakleus",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Kostas Hacıkaku",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Eenis Ksenopulos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryos Sattidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Prupoloyismu Simbliromatiku",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İrodotos Nikolaidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İikos Mavronikolas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Koşis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Mavronikolas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Poskotis Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Sampson",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hacıioannu Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Engrafen Tema",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Ksenis Ksenopulos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hacıkaku Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İikos Sampson",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İpo Engrafendos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Ezekias Papayoannu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Paraskevedis Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Potamitis Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hacıirakleus Andreas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hristodulidis İrodotos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İikos Kosiis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Vikos Kosiis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hacıioannu İrodotos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Epi Ehktesis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryos Maliotis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Vikos Mavronikolas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Mikos Mavronikolas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Pediu Pera",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Hacıkaku İrodotos",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Papadopulu Tasu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Opos Vulis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yeoryos Satdidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Seta Odu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Dinos Konstandinu",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Glafkos Klerides",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Ziartidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Andreas Fandis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Yorgos Ladas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Takis Evdokas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Lefkios Rodostenus",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Antonis Tumazis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Pavlos Pavlakis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Takis Nemitsas",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Mihalakis Savvidis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "Nikos Kosiis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      },
+      {
+        "name": "İrodotos Nikoledis",
+        "constituency": "",
+        "party": "",
+        "note": ""
+      }
+    ]
   }
 }
