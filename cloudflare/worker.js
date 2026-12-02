@@ -101,9 +101,9 @@ async function fetchUpstreamJson(path, ttl = 3600) {
   return resp.json();
 }
 
-function buildNotFoundResponse(message) {
+function buildNotFoundResponse(message, isHead = false) {
   const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa Bulunamadı · Kıbrıs Meclis Tutanakları Arşivi</title><meta name="robots" content="noindex"></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:48px auto;padding:0 20px;line-height:1.6"><h1>Arşiv Sayfası Bulunamadı</h1><p>${escHtml(message)}</p><p><a href="/">Ana sayfaya ve tam metin aramaya dön →</a></p></body></html>`;
-  return new Response(html, {
+  return new Response(isHead ? null : html, {
     status: 404,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -344,7 +344,19 @@ async function resolveSeoMeta(pathname) {
   return null;
 }
 
-async function handleSitemap() {
+async function handleSitemap(isHead = false, ctx = null) {
+  const cacheKey = new Request(`${SITE_ORIGIN}/sitemap.xml`, { method: "GET" });
+  try {
+    const cached = await caches.default.match(cacheKey);
+    if (cached) {
+      return isHead
+        ? new Response(null, { status: cached.status, headers: cached.headers })
+        : cached;
+    }
+  } catch {
+    // Ignore cache read failures and generate fresh sitemap
+  }
+
   const [spkData, termsData, tpData] = await Promise.all([
     fetchUpstreamJson("/speakers_index.json"),
     fetchUpstreamJson("/terms_index.json"),
@@ -374,21 +386,32 @@ async function handleSitemap() {
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((u) => `  <url><loc>${escXml(u.loc)}</loc><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`)
     .join("\n")}\n</urlset>\n`;
+  const byteLen = new TextEncoder().encode(body).byteLength;
 
-  return new Response(body, {
+  const resp = new Response(body, {
     status: 200,
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
+      "Content-Length": String(byteLen),
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
       "X-Content-Type-Options": "nosniff",
     },
   });
+
+  try {
+    ctx?.waitUntil(caches.default.put(cacheKey, resp.clone()).catch(() => {}));
+  } catch {
+    // Ignore cache write failures
+  }
+
+  return isHead ? new Response(null, { status: 200, headers: resp.headers }) : resp;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.hostname === "www.kktcmeclisarsivi.org") {
+    if (url.protocol === "http:" || url.hostname === "www.kktcmeclisarsivi.org") {
+      url.protocol = "https:";
       url.hostname = "kktcmeclisarsivi.org";
       return Response.redirect(url.toString(), 301);
     }
@@ -434,27 +457,42 @@ export default {
       });
     }
 
-    if (request.method === "GET" && url.pathname === "/robots.txt") {
-      return new Response(
-        `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`,
-        {
-          status: 200,
-          headers: {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "public, max-age=86400",
-            "X-Content-Type-Options": "nosniff",
-          },
+    const isGetOrHead = request.method === "GET" || request.method === "HEAD";
+    const isHead = request.method === "HEAD";
+
+    if (isGetOrHead && url.pathname === "/robots.txt") {
+      const robotsBody = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+      const byteLen = new TextEncoder().encode(robotsBody).byteLength;
+      return new Response(isHead ? null : robotsBody, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Length": String(byteLen),
+          "Cache-Control": "public, max-age=86400",
+          "X-Content-Type-Options": "nosniff",
         },
-      );
+      });
     }
 
-    if (request.method === "GET" && url.pathname === "/sitemap.xml") {
-      return handleSitemap();
+    if (isGetOrHead && url.pathname === "/sitemap.xml") {
+      return handleSitemap(isHead, ctx);
     }
 
-    const seoMeta = request.method === "GET" ? await resolveSeoMeta(url.pathname) : null;
+    const seoMeta = isGetOrHead ? await resolveSeoMeta(url.pathname) : null;
     if (seoMeta?.notFound) {
-      return buildNotFoundResponse(seoMeta.notFound);
+      return buildNotFoundResponse(seoMeta.notFound, isHead);
+    }
+
+    if (seoMeta && isHead) {
+      return new Response(null, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Cache-Control": "public, max-age=1800, s-maxage=3600",
+        },
+      });
     }
 
     if (seoMeta) {
