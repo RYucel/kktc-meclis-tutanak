@@ -213,17 +213,116 @@ def lookup_translation(text: str, cache: dict[str, str], max_chars: int = 3000) 
     return "\n\n".join(parts)
 
 
-def is_valid_turkish_translation(src: str, tr: str) -> bool:
+_TR_STOPWORDS = frozenset({
+    "ve", "bir", "bu", "için", "olarak", "ile", "da", "de", "olan", "olduğunu", "değil",
+    "ancak", "fakat", "gibi", "daha", "çok", "kadar", "sonra", "önce", "üzere", "göre",
+    "karşı", "tarafından", "hakkında", "ilgili", "konusunda", "sayın", "başkan", "meclis",
+    "hükümet", "yasa", "kıbrıs", "türk", "rum", "avrupa", "birliği", "bakan", "devlet",
+    "büyük", "yeni", "diğer", "böyle", "şekilde", "zamanda", "bugün", "şimdi", "burada",
+    "çünkü", "eğer", "bunu", "bunun", "onun", "onların", "bizim", "sizin", "kendi", "her",
+    "tüm", "bütün", "bazı", "hiçbir", "var", "yok", "olur", "oldu", "olacak", "etti", "ediyor",
+    "veya", "ya", "ki", "ne", "ama", "ise", "hem", "ben", "biz", "siz", "şu", "o", "evet",
+    "hayır", "teşekkür", "ederim", "lütfen", "kabul", "edildi", "oy", "madde", "tasarısı",
+    "komite", "raporu", "toplantı", "oturum", "gündem", "soru", "cevap", "konu", "öneri",
+    "karar", "kanun", "anayasa", "halk", "ülke", "bölge", "toplum", "sorun", "çözüm",
+    "taraf", "söz", "konuşma", "üye", "milletvekili", "bütçe", "ekonomi", "eğitim", "sağlık",
+    "tarım", "ticaret", "maliye", "içişleri", "dışişleri", "adalet", "savunma", "çalışma",
+})
+
+_GREEKLISH_WORDS = frozenset({
+    "einai", "ine", "eimai", "eisai", "eimaste", "echoun", "echei", "echo", "ehei", "ehoun",
+    "prepei", "prepi", "gnorizete", "kai", "tin", "ton", "tis", "tou", "tous", "twn",
+    "stin", "ston", "stis", "stous", "gia", "apo", "pou", "mou", "mas", "sas", "oti",
+    "hoti", "tha", "den", "na", "sta", "sto", "sti", "ta", "to", "ti", "oi", "ai",
+    "eis", "epi", "kata", "meta", "peri", "pros", "ypo", "yper", "alla", "mono",
+    "proedre", "proedros", "kyrie", "kyria", "kyrioi", "entime", "entima", "boules",
+    "voulis", "vouli", "kyvernisi", "kyvernisis", "kybernesis", "kivernisi", "ypourgos",
+    "ypourgo", "ypourgou", "nomos", "nomoschedio", "nomoshedio", "arthro", "arthron",
+    "arthra", "epitropi", "epitropis", "synedriasi", "synedriasin", "evropaikis",
+    "evropikis", "evropaiko", "enosis", "kypriaki", "kypros", "kyprou", "kipros", "kiprou",
+    "dimokratias", "thelo", "theloun", "mporo", "mporei", "mporoun", "mpori", "ginetai",
+    "ginontai", "yparchei", "yparchoun", "episis", "epeidi", "epidi", "dioti", "giati",
+    "kathos", "opou", "afto", "afti", "afta", "aftes", "aftous", "afton", "auto", "auti",
+    "auta", "autes", "autous", "auton", "oikonomias", "oikonomiko", "ikinotitas", "laou",
+    "anthropon", "krati", "chores", "xores", "tes", "ten", "tois", "tas", "he", "ho",
+    "hoi", "hai", "dia", "outos", "touto", "ke", "tu", "mu", "efharisto",
+    "efcharisto", "ekthesi", "koinovoulitikis", "koinobouleftikis", "stigmi", "eikosi",
+    "ikosi", "tessaris", "antimetopisi",
+})
+
+_EN_STOPWORDS = frozenset({
+    "the", "and", "that", "with", "for", "this", "from", "have", "are", "was", "were",
+    "which", "their", "would", "been", "will", "about", "there", "they", "should", "could",
+})
+
+_LATIN_ACCENT_TRANS = str.maketrans(
+    "áéíóúýÁÉÍÓÚÝēōāīūĒŌĀĪŪâîûÂÎÛêôÊÔ",
+    "aeiouyAEIOUYeoaiuEOAIUaiuAIUeoEO",
+)
+_ACUTE_MACRON_RE = re.compile(r"[áéíóúýÁÉÍÓÚÝēōāīūĒŌĀĪŪ]")
+_TR_CHAR_RE = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+_LATIN_WORD_RE = re.compile(r"[0-9A-Za-zÇĞİÖŞÜçğıöşüáéíóúýÁÉÍÓÚÝēōāīūĒŌĀĪŪâîûÂÎÛêôÊÔ'’]+")
+
+
+def detect_translation_defect(src: str, tr: str) -> str | None:
+    """Return a short defect tag when `tr` is invalid/Greeklish/English/incomplete, else None."""
     s = (tr or "").strip()
     if not s:
-        return False
+        return "empty"
     if not has_greek(src):
-        return True
+        return None
     tr_greek = len(_GREEK_RE.findall(s))
-    if tr_greek == 0:
-        return True
     alpha = sum(1 for c in s if c.isalpha()) or 1
-    return tr_greek < 15 and (tr_greek / alpha) < 0.05
+    if (tr_greek >= 15 and (tr_greek / alpha) >= 0.005) or (tr_greek > 0 and (tr_greek / alpha) >= 0.05):
+        return "greek_script"
+
+    src_en = 0
+    words_raw = _LATIN_WORD_RE.findall(s)
+    nw = len(words_raw)
+    if nw >= 6:
+        words_low = [w.lower() for w in words_raw]
+        words_ascii = [w.translate(_LATIN_ACCENT_TRANS).lower() for w in words_raw]
+        tr_c = sum(1 for w in words_low if w in _TR_STOPWORDS)
+        # "ton" is metric ton in Turkish; ignore it for gl_c when Turkish context exists
+        gl_words = _GREEKLISH_WORDS - ({"ton"} if tr_c > 0 else set())
+        gl_c = sum(1 for w in words_ascii if w in gl_words)
+        en_c = sum(1 for w in words_ascii if w in _EN_STOPWORDS)
+        am_c = len(_ACUTE_MACRON_RE.findall(s))
+        tr_ch = len(_TR_CHAR_RE.findall(s))
+
+        if am_c >= 4 and gl_c >= 3 and gl_c > tr_c:
+            return "greeklish_accented"
+        if (gl_c >= 4 and (gl_c / nw) >= 0.14 and gl_c > tr_c) or (gl_c >= 8 and (gl_c / nw) >= 0.10 and (tr_c / nw) < 0.08):
+            return "greeklish"
+        if en_c >= 5 and (en_c / nw) >= 0.18 and tr_c <= 1:
+            return "english"
+        if nw >= 20 and tr_c == 0 and tr_ch <= 1 and (gl_c >= 2 or en_c >= 3 or am_c >= 2):
+            return "non_turkish"
+        if en_c >= 4:
+            src_en = sum(1 for w in _LATIN_WORD_RE.findall(src or "") if w.lower() in _EN_STOPWORDS)
+
+    for para in s.split("\n\n"):
+        pw_raw = _LATIN_WORD_RE.findall(para)
+        pnw = len(pw_raw)
+        if pnw < 10:
+            continue
+        p_low = [w.lower() for w in pw_raw]
+        p_asc = [w.translate(_LATIN_ACCENT_TRANS).lower() for w in pw_raw]
+        p_tr = sum(1 for w in p_low if w in _TR_STOPWORDS)
+        p_gl_set = _GREEKLISH_WORDS - ({"ton"} if p_tr > 0 else set())
+        p_gl = sum(1 for w in p_asc if w in p_gl_set)
+        p_en = sum(1 for w in p_asc if w in _EN_STOPWORDS)
+        p_am = len(_ACUTE_MACRON_RE.findall(para))
+        if (p_gl >= 4 and (p_gl / pnw) >= 0.16 and p_gl > p_tr and p_tr <= 2) or (p_am >= 4 and p_gl >= 3 and p_gl > p_tr):
+            return "para_greeklish"
+        if p_en >= 5 and (p_en / pnw) >= 0.20 and p_tr <= 1 and src_en < max(4, p_en // 2):
+            return "para_english"
+    return None
+
+
+def is_valid_turkish_translation(src: str, tr: str) -> bool:
+    """Validate that `tr` is genuine Turkish (rejects empty, Greek-script, Greeklish, or English)."""
+    return detect_translation_defect(src, tr) is None
 
 
 def _get_conn() -> http.client.HTTPConnection:
