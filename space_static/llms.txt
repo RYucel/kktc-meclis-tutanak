@@ -1,6 +1,7 @@
 # Kıbrıs Meclis Tutanakları Açık Veri Arşivi (1960–2026)
 
-> Bağımsız açık veri projesi. Kıbrıs Türk Meclisleri (`1963–2026`) ile Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`) tutanaklarını konuşmacı bazlı, iki dilli (Yunanca aslı + Türkçe çevirisi) ve karşılaştırmalı olarak sunar.
+> Bağımsız açık veri projesi. Kıbrıs Türk Meclisleri (`1963–2026`) ile Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`, tüm `12/12` dönem) tutanaklarını konuşmacı bazlı, iki dilli (Yunanca aslı + Türkçe NLLB-200 çevirisi) ve karşılaştırmalı olarak sunar.
+> Canlı Kapsam: **`1.761.022` konuşma** (`1.283.172` Kuzey + `477.850` Güney) · **`6.319` birleşim** (`3.719` Kuzey + `2.600` Güney) · **`30` yasama dönemi** · **`7.610` konuşmacı** (`704` doğrulanmış kişi) · **`20` konu başlığı** · **`14` tarihsel karşılaştırma**.
 > Resmî meclis siteleri: https://evrakcm.gov.ct.tr · https://www.parliament.cy
 
 Canlı Arama ve Karşılaştırma Arayüzü: https://kktcmeclisarsivi.org
@@ -34,8 +35,8 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 
 ## 2. Doğrudan Statik JSON İndeksleri (0ms HTTP GET)
 
-- Konuşmacı dizini ve yıllık zaman çizgisi: `https://kktcmeclisarsivi.org/speakers_index.json`
-- Dönemlere göre vekil listeleri ve meclis dağılımları: `https://kktcmeclisarsivi.org/terms_index.json`
+- Konuşmacı dizini ve yıllık zaman çizgisi (`7.610` girdi, `704` doğrulanmış kişi): `https://kktcmeclisarsivi.org/speakers_index.json`
+- Dönemlere göre vekil listeleri ve meclis dağılımları (`30` dönem): `https://kktcmeclisarsivi.org/terms_index.json`
 - 20 konu başlığı + 92 kavram ve 1960–2026 dönem trendleri: `https://kktcmeclisarsivi.org/topics_index.json`
 - Konuşmacı bazlı konu ağırlıkları (milletvekili/bakan konuşmaları): `https://kktcmeclisarsivi.org/speaker_topics.json`
 - Resmî vekil özgeçmişleri: `https://kktcmeclisarsivi.org/mp_bios.json`
@@ -44,9 +45,9 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
 
 ## 3. Doğrudan DuckDB / Parquet Uç Noktaları
 
-- Tüm konuşmalar (~1.760.000+ satır, `speaker_name ASC, tarih DESC` sıralı):
+- Tüm konuşmalar (**`1.761.022`** satır, `speaker_name ASC, tarih DESC` sıralı):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/speeches.parquet`
-- Birleşim tam metinleri (~6.090+ belge):
+- Birleşim tam metinleri (**`6.319`** belge):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/data/documents.parquet`
 - Dönem parçaları (hızlı tarama için):
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC.parquet` (1960–1970 Kıbrıs Cumhuriyeti Α΄ Dönem — kuruluş, anayasa krizi & toplumlararası görüşmeler, tam yasama dönemi)
@@ -63,4 +64,17 @@ Hugging Face Veri Seti (CC BY 4.0): https://huggingface.co/datasets/stevevaius/K
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KC_12.parquet` (2021–2026 ΙΒ΄ Güncel Dönem, tam yasama dönemi)
   `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/KKTC_10.parquet` vb.
 
-Önemli sütunlar (`speeches.parquet`): `speech_id`, `doc_id`, `meclis` (`KKTC`, `KKTC_KM`, `KKTC_ARA`, `KTFD`, `KTFD_KM`, `KTY`, `TCM`, `KC`), `donem`, `birlesim`, `oturum`, `tarih` (`YYYY-MM-DD`), `turn_index`, `speaker_name`, `speaker_title`, `constituency`, `speaker_role`, `modifiers` (`Türkçe`, `Yunanca`, `Yunanca/Türkçe`), `text` (orijinal metin), `text_tr` (Yunanca→Türkçe yapay zekâ çevirisi, nullable), `word_count`, `source_file`, `source_url`.
+Önemli sütunlar (`speeches.parquet`): `speech_id`, `doc_id`, `meclis` (`KKTC`, `KKTC_KM`, `KKTC_ARA`, `KTFD`, `KTFD_KM`, `KTY`, `TCM`, `KC`), `donem`, `birlesim`, `oturum`, `tarih` (`YYYY-MM-DD`), `turn_index`, `speaker_name`, `speaker_title`, `constituency`, `speaker_role`, `modifiers` (`Türkçe`, `Yunanca`, `Yunanca/Türkçe`), `text` (orijinal metin), `text_tr` (Yunanca→Türkçe NLLB-200 çevirisi, nullable), `word_count`, `source_file`, `source_url`.
+
+---
+
+## 4. İndekslenebilir Temiz Edge-SSR Sayfaları ve Site Haritası
+
+Cloudflare Worker (`kktc-meclis-arsivi`) aşağıdaki kanonik URL'ler için ön-işlenmiş `<title>`, `<meta description>`, `Schema.org` JSON-LD ve HTML özet bloğu (`#seo-ssr-slot`) sunar (`GET` ve `HEAD` destekli):
+
+- **Site Haritası (`702` URL):** `https://kktcmeclisarsivi.org/sitemap.xml`
+- **Bot Kuralları:** `https://kktcmeclisarsivi.org/robots.txt`
+- **Konuşmacı Profilleri (`637` sayfa, ≥10 konuşmalı doğrulanmış vekiller):** `https://kktcmeclisarsivi.org/konusmaci/<slug>` (ör. `/konusmaci/rauf-raif-denktas`, `/konusmaci/glafkos-klerides`)
+- **Yasama Dönemleri (`30` sayfa):** `https://kktcmeclisarsivi.org/donem/<slug>` (ör. `/donem/KC-12`, `/donem/KKTC-10`, `/donem/KTFD-1`)
+- **İki Meclis Tarihsel Karşılaştırmalar (`14` sayfa):** `https://kktcmeclisarsivi.org/karsilastir/<slug>` (ör. `/karsilastir/annan-2002`, `/karsilastir/darbe-1974`)
+- **Gündem Konuları (`20` sayfa):** `https://kktcmeclisarsivi.org/gundem/<slug>` (ör. `/gundem/kibris-sorunu`, `/gundem/butce-maliye`)

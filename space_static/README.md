@@ -8,13 +8,17 @@ pinned: false
 license: cc-by-4.0
 datasets:
 - stevevaius/KKTC_Meclis_Tutanak
-short_description: 1960–2026 KKTC Meclisi konuşmacı bazlı tutanak arama
+short_description: 1960–2026 Kıbrıs meclis tutanakları arama (1.76M konuşma)
 ---
 
-# KKTC Cumhuriyet Meclisi Tutanak Arama (1960–2026)
+# Kıbrıs Meclis Tutanakları Arşivi (1960–2026)
 
-[`stevevaius/KKTC_Meclis_Tutanak`](https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak) veri seti üzerinde **sunucusuz (DuckDB-WASM + HTTP Range Parquet)** çalışan konuşmacı bazlı ve tam metin arama uygulaması.
+* **Canlı Web Uygulaması:** https://kktcmeclisarsivi.org
+* **Açık Veri Seti (CC BY 4.0):** [`stevevaius/KKTC_Meclis_Tutanak`](https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak)
+* **Yapay Zekâ / LLM Kılavuzu:** https://kktcmeclisarsivi.org/llms.txt
 
-* **1.272.408** konuşma bloğu · **3.694** oturumlu tutanak belgesi · **9.499** konuşmacı
-* Kapsam: Kıbrıs Cumhuriyeti (1960), Türk Cemaat Meclisi (1963), KTY, KTFD, Kurucu Meclisler ve KKTC Cumhuriyet Meclisi Dönem 1–10
-* Özellikler: Anlık konuşmacı otomatik tamamlama, yıllık konuşma yoğunluğu grafiği, tam metin arama ve vurgulama, tam konuşma / oturum okuyucu, kaynak belge bağlantısı ve CSV dışa aktarma.
+[`stevevaius/KKTC_Meclis_Tutanak`](https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak) veri seti üzerinde **sunucusuz (DuckDB-WASM + HTTP Range Parquet)** çalışan iki toplumlu, konuşmacı bazlı ve tam metin arama uygulaması.
+
+* **1.761.022** konuşma bloğu (`1.283.172` Kuzey + `477.850` Güney) · **6.319** birleşim (`3.719` Kuzey + `2.600` Güney) · **7.610** konuşmacı (`704` doğrulanmış kişi)
+* **66 Yıllık Kesintisiz Kapsam (1960–2026):** Kıbrıs Türk Meclisleri (`TCM`, `KTY`, `KTFD`, Kurucu Meclisler ve KKTC Cumhuriyet Meclisi Dönem `1–10`) **ve** Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`, `12/12` tüm yasama dönemleri — Yunanca özgün metin + NLLB-200 Türkçe çeviri)
+* **Özellikler:** Anlık konuşmacı otomatik tamamlama, iki meclis yan yana karşılaştırma (`14` tarihsel dönüm noktası), `20` konu kümesi analizi, yıllık konuşma yoğunluğu grafiği, tam metin / OCR toleranslı arama, tam oturum okuyucu, kaynak belge bağlantısı, CSV dışa aktarma, **W3C WebMCP (`document.modelContext`)** araçları ve temiz Edge-SSR kalıcı sayfalar (`/konusmaci/*`, `/donem/*`, `/karsilastir/*`, `/gundem/*`).

@@ -1,38 +1,69 @@
-# KKTC Cumhuriyet Meclisi Tutanakları — Hugging Face Veri Seti & Konuşmacı Bazlı Arama
+# Kıbrıs Meclis Tutanakları Arşivi (1960–2026) — Açık Veri Seti & Sunucusuz Arama
 
-* **Canlı Web Arama Uygulaması (Hugging Face Space):** https://huggingface.co/spaces/stevevaius/KKTC-Meclis-Tutanak-Arama
-* **Açık Veri Seti (Hugging Face Hub):** https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak
+* **Canlı Web Uygulaması (Özel Alan Adı):** https://kktcmeclisarsivi.org
+* **Hugging Face Static Space:** https://huggingface.co/spaces/stevevaius/KKTC-Meclis-Tutanak-Arama
+* **Açık Veri Seti (Hugging Face Hub, CC BY 4.0):** https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak
+* **Ajan / Geliştirici Devir Notları:** [AGENTS.md](AGENTS.md) · [llms.txt](https://kktcmeclisarsivi.org/llms.txt)
 
-Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ve öncül meclislerin (1960–günümüz) resmî tutanak arşivinden (`evrakcm.gov.ct.tr`) tam otomatik olarak indirilen, metne dönüştürülen ve **konuşmacı bazlı (speaker-turn)** ayrıştırılan Hugging Face veri seti ve arama uygulaması.
+1960–2026 arasını kapsayan **66 yıllık kesintisiz iki toplumlu meclis arşivi**:
+Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs Türk meclislerinin (`1963–2026`) **ve** Kıbrıs Cumhuriyeti Temsilciler Meclisi'nin (`1960–2026`, `12/12` tüm yasama dönemleri) resmî tutanaklarını (`evrakcm.gov.ct.tr` ve `parliament.cy`) tam otomatik biçimde indirir, konuşmacı bazlı (speaker-turn) ayrıştırır, Yunanca tutanakları NLLB-200 ile Türkçeye çevirir ve tarayıcı içi DuckDB-WASM ile sunar.
 
-## Boru Hattı (Pipeline)
+**Canlı Arşiv Kapsamı:** **`1.761.022`** konuşma (`1.283.172` Kuzey + `477.850` Güney) · **`6.319`** birleşim (`3.719` Kuzey + `2.600` Güney) · **`30`** yasama dönemi (`18` Kuzey + `12` Güney) · **`7.610`** konuşmacı kaydı (`704` doğrulanmış kişi) · **`20`** birleştirilmiş gündem konusu.
+
+---
+
+## 1. Kuzey Meclisi Boru Hattı (`1963–2026`, `evrakcm.gov.ct.tr`)
 
 1. `python src/crawl_manifest.py`
-   SharePoint belge kütüphanesindeki tüm klasörleri (68 klasör, 3.747 belge) tarar ve `data/manifest.jsonl` + `data/manifest_summary.json` dosyalarını üretir.
+   SharePoint belge kütüphanesindeki tüm klasörleri tarar ve `data/manifest.jsonl` + `data/manifest_summary.json` dosyalarını üretir.
 2. `python src/download_files.py`
    Tüm `.pdf`, `.doc`, `.docx` ve `.rtf` belgelerini kesintisiz/kaldığı yerden devam eden (resumable) yapıda `data/raw/` altına indirir ve SHA-256 doğrulaması yapar.
 3. `python src/extract_text.py`
-   - `.docx` -> doğrudan OpenXML ayrıştırma
-   - `.doc` / `.rtf` -> MS Word COM + saf Python OLE2 (`src/ole_doc_fallback.py`, Word 6/95 & bozuk tablo kurtarma)
-   - `.pdf` -> PyMuPDF (`fitz`) metin katmanı çıkarımı ve OCR kalite sınıflandırması (`pdf_digital`, `pdf_embedded_ocr`, `pdf_needs_ocr`)
+   * `.docx` -> doğrudan OpenXML ayrıştırma
+   * `.doc` / `.rtf` -> MS Word COM + saf Python OLE2 (`src/ole_doc_fallback.py`, Word 6/95 & bozuk tablo kurtarma)
+   * `.pdf` -> PyMuPDF (`fitz`) metin katmanı çıkarımı ve OCR kalite sınıflandırması (`pdf_digital`, `pdf_embedded_ocr`, `pdf_needs_ocr`)
 4. `python src/parse_speakers.py`
    Oturum başlıklarını (`BAŞKAN: ...`, `KATİP: ...`), oturum içi kürsü devirlerini (`Başkanlık Kürsüsünü ... devreder`) ve tüm konuşmacı geçişlerini ayrıştırarak `data/parsed/documents.jsonl` ile `data/parsed/speeches.jsonl` dosyalarını üretir.
 5. `python src/build_dataset.py`
-   İki aşamalı konuşmacı kanonikleştirme (belge içi soyadı çözümleme + dönem/genel bulanık yazım düzeltme) uygular, Hugging Face uyumlu Parquet dosyalarını (`data/hf_dataset/`) ve yerel SQLite FTS5 arama veritabanını (`data/search.db`) oluşturur.
-   Ardından 3. geçiş (`src/speaker_resolution.py`) çalışır: resmî milletvekili listeleri ve güçlü kanıtlı kimlikler üzerinden OCR ile bozulmuş, unvanı bitişik yazılmış veya iki kişiyi birden taşıyan etiketleri zaman penceresi kontrolüyle çözer (ayrıntılar aşağıda).
+   İki aşamalı konuşmacı kanonikleştirme (belge içi soyadı çözümleme + dönem/genel bulanık yazım düzeltme) ve ardından 3. geçiş (`src/speaker_resolution.py`) uygular; Hugging Face uyumlu Parquet dosyalarını (`data/hf_dataset/`) ve yerel SQLite FTS5 veritabanını (`data/search.db`) üretir.
 6. `python src/search_cli.py`
-   Konuşmacı adı, anahtar kelime, meclis, dönem ve tarih aralığına göre anlık arama yapar.
+   Konuşmacı adı, anahtar kelime, meclis, dönem ve tarih aralığına göre yerel anlık arama yapar.
 7. `python src/upload_hf.py --repo-id <kullanici>/KKTC_Meclis_Tutanak`
-   Üretilen veri setini (ve istenirse ham arşivi) doğrudan Hugging Face Hub'a yükler.
+   Üretilen veri setini Hugging Face Hub'a yükler.
 
-## Otomatik Güncelleme (Windows Görev Zamanlayıcı)
+---
+
+## 2. Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`, `12/12` Dönem) & Çeviri Hattı
+
+* **`src/cy_parse.py` & `src/cy_modern.py`:** `1960–1964` tarihi dönemleri ile `1964–2026` (`KC` / `KC:2` … `KC:12`) taranmış/dijital Temsilciler Meclisi tutanaklarını (`ell` OCR dahil) oturum ve konuşmacı bazında ayrıştırır, dönem vekil listeleriyle eşleştirir.
+* **`src/cy_translate_nllb.py` & `notebooks/colab_translate_nllb.ipynb`:** Yunanca konuşmaları **NLLB-200 (`1.3B` / CTranslate2 FP16)** ile yerel GPU'da (`RTX 3060`) veya Google Colab (`A100/L4`) / Kaggle (`2x T4`) üzerinde Türkçe çeviriye dönüştürür (`export_colab_queue.py` ile kuyruk paylaşımı).
+* **`src/cy_translate.py` Kalite Kilidi:** `detect_translation_defect()` ve `is_valid_turkish_translation()` işlevleri çeviri önbelleğindeki olası Yunanca harf artığı, Greeklish veya çevrilmemiş İngilizce metinleri reddeder (`477.850` canlı KC konuşmasının tamamı sıfır kusurla doğrulandı).
+* **`src/cy_build.py` & `src/reprocess_docs.py`:** Kuzey ve Güney tutanaklarını ortak şemada birleştirir (`speeches.parquet`, `documents.parquet`, `terms_cache/*.parquet`) ve Space JSON indekslerini atomik olarak günceller.
+
+---
+
+## 3. Cloudflare Edge-SSR, SEO, Analitik & WebMCP
+
+* **`cloudflare/worker.js` & `cloudflare/wrangler.jsonc`:** Hugging Face Static Space önündeki Cloudflare Worker (`kktc-meclis-arsivi`):
+  * **Edge-SSR (`HTMLRewriter`):** `/konusmaci/<slug>`, `/donem/<slug>`, `/karsilastir/<slug>` ve `/gundem/<slug>` rotaları için dinamik `<title>`, `<meta description>`, `<link rel="canonical">`, `Schema.org` JSON-LD (`Person`, `Dataset`, `CollectionPage`, `BreadcrumbList`) ve botlar için ön-işlenmiş `#seo-ssr-slot` HTML üretir; geçersiz slug'larda `404` döner.
+  * **Site Haritası & Tarama:** `GET` ve `HEAD` destekli `/sitemap.xml` (**702** benzersiz kanonik URL, `caches.default` edge önbellekli) ve `/robots.txt`, ayrıca tek adımda `http://` / `www.` → `https://kktcmeclisarsivi.org` `301` yönlendirmesi.
+  * **Çerezsiz Analitik:** `/api/event` uç noktasıyla Cloudflare Workers Analytics Engine (`meclis_events`) üzerinden anonim kullanım telemetrisi toplar.
+* **`space_static/index.html` & `space_static/llms.txt`:**
+  * Tarayıcı içi DuckDB-WASM motoru, 14 tarihsel karşılaştırma dönüm noktası, 20 konu kümesi ve `Schema.org` (`WebSite` + `Dataset` + `FAQPage`) işaretlemesi.
+  * **W3C WebMCP (`document.modelContext` / `window.meclisMCP`):** Yapay zekâ tarayıcı ajanları için 5 salt-okunur araç (`search_speeches`, `compare_parliaments`, `get_speaker_profile`, `get_speech_context`, `list_archive_catalog`).
+
+---
+
+## 4. Otomatik Güncelleme (Windows Görev Zamanlayıcı)
 
 [`scripts/run_sync.ps1`](scripts/run_sync.ps1), [`src/sync_incremental.py`](src/sync_incremental.py) betiğini haftada bir (Pazartesi 10:00, bilgisayar kapalıysa açıldığı ilk anda otomatik telafi edecek şekilde `StartWhenAvailable` ile) çalıştırır:
 1. `evrakcm.gov.ct.tr`'yi tarar ve Hugging Face'teki mevcut `documents.parquet` listesiyle (~50 KB HTTP range isteğiyle) karşılaştırır.
 2. Yeni tutanak yoksa ~9 saniyede çıkar.
 3. Yeni tutanak varsa yalnızca yenileri indirip işler, Parquet dosyalarını yeniden sıralayıp hem Hugging Face Dataset'e hem Static Space (`speakers_index.json`) deposuna yükler.
 
-## Hızlı Arama Örnekleri
+---
+
+## 5. Hızlı Arama Örnekleri
 
 ```bash
 # Konuşmacı ara
@@ -45,7 +76,9 @@ python src/search_cli.py --speaker "Tufan Erhürman" --query "elektrik OR kib-te
 python src/search_cli.py --speaker "Derviş Eroğlu" --from-date 1985-01-01 --to-date 1995-12-31 --query "anayasa"
 ```
 
-## Konuşmacı Kimlik Çözümleme (3. Geçiş)
+---
+
+## 6. Konuşmacı Kimlik Çözümleme (3. Geçiş)
 
 1960–1995 arası taranmış tutanaklarda OCR aynı kişiyi onlarca farklı yazımla üretir (`Başbakandr . Dervişeroğlu`, `Barbakan Dr Derviş Eroglu`, `Hakkı Attın` …) ve bazı etiketler iki kişiyi birden taşır (`Kutlu Evren, Ünal Üstel`). [`src/speaker_resolution.py`](src/speaker_resolution.py) bunları **önce doğruluk** ilkesiyle çözer:
 
@@ -64,8 +97,15 @@ python src/recanonicalize.py --from-hub --upload --upload-ui      # rapor uyguns
 
 Rapordaki (`data/parsed/speaker_resolution_report.json`) her eşleme (`from` → `to`, yöntem, söz sayısı) incelenebilir; ham etiket her zaman `speaker_name_parsed` sütununda kalır.
 
-**Deploy güvenliği:** Space indeksleri her zaman Parquet ile birlikte üretilmelidir. `recanonicalize.py` indeksleri varsayılan olarak `space_static/` içine yazar (repo kopyası eskimez), `--upload --skip-aux` birleşimini reddeder ve Space dosyalarını tek commit'te yükler. `src/deploy_space.py` artık varsayılan olarak yalnızca `index.html` + `README.md` yükler; `--with-indices` verilirse yerel `speakers_index.json` canlıdakinden eskiyse yüklemeyi reddeder.
+**Deploy güvenliği:** Space indeksleri her zaman Parquet ile birlikte üretilmelidir. `recanonicalize.py` ve `reprocess_docs.py` indeksleri varsayılan olarak Space ile birlikte günceller. `src/deploy_space.py` varsayılan olarak yalnızca arayüz/doküman dosyalarını (`index.html`, `README.md`, `og-image.png`, `mp_bios.json`, `llms.txt`) yükler; `--with-indices` verilirse yerel `speakers_index.json` canlıdakinden eskiyse yüklemeyi reddeder.
 
-**Arayüz:** `speakers_index.json` girdileri `v` (doğrulanmış kişi), `r` (makam etiketi) ve `p` (eşleşmeyen ama temiz, nadir gerçek isim; ör. `Fazıl Küçük`, `Emine Çolak`) bayraklarını taşır. Otomatik tamamlama bu üç grubu normal listeler; hiçbir bayrağı olmayan etiketler gizlenmez, en fazla 4 tanesi en altta soluk ve "eşleştirilmemiş" rozetiyle gösterilir.
+**Arayüz:** `speakers_index.json` girdileri `v` (doğrulanmış kişi), `r` (makam etiketi) ve `p` (eşleşmeyen ama temiz, nadir gerçek isim; ör. `Fazıl Küçük`, `Emine Çolak`) bayraklarını taşır.
 
-Testler: `python -m pytest tests/test_speaker_resolution.py tests/test_parser.py tests/test_topics.py`
+---
+
+## 7. Testler
+
+```powershell
+.venv\Scripts\python.exe -m pytest tests/test_speaker_resolution.py tests/test_parser.py tests/test_topics.py tests/test_cy_modern.py tests/test_cy_translate_hardening.py tests/test_cy_translate_validation.py tests/test_webmcp_and_wings.py
+node --check cloudflare/worker.js
+```
