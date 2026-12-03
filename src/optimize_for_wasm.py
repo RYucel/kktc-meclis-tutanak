@@ -186,14 +186,44 @@ def build_terms_index(
     ).fetchall():
         term_totals[(m, d)] = (int(docs), int(turns), mn, mx)
 
-    # Per-term speaker aggregates
+    # Per-term speaker aggregates (separating floor/rostrum turns from presiding/clerk turns)
+    sp_cols = {
+        r[0]
+        for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{sp_path}')").fetchall()
+    }
+    has_role = "speaker_role" in sp_cols
+    floor_turns_expr = (
+        "COUNT(*) FILTER (WHERE speaker_role = 'milletvekili_bakan')"
+        if has_role
+        else "COUNT(*)"
+    )
+    chair_turns_expr = (
+        "COUNT(*) FILTER (WHERE speaker_role IN ('baskan', 'gecici_baskan', 'katip'))"
+        if has_role
+        else "0::BIGINT"
+    )
+    floor_words_expr = (
+        "COALESCE(SUM(word_count) FILTER (WHERE speaker_role = 'milletvekili_bakan'), 0)"
+        if has_role
+        else "COALESCE(SUM(word_count), 0)"
+    )
+    floor_docs_expr = (
+        "COUNT(DISTINCT doc_id) FILTER (WHERE speaker_role = 'milletvekili_bakan')"
+        if has_role
+        else "COUNT(DISTINCT doc_id)"
+    )
+
     per_term_rows: dict[tuple, list[dict]] = {}
     rows = con.execute(
         f"""
         SELECT meclis, donem, speaker_name,
                COUNT(*) AS turns,
+               {floor_turns_expr} AS floor_turns,
+               {chair_turns_expr} AS chair_turns,
                SUM(word_count) AS words,
+               {floor_words_expr} AS floor_words,
                COUNT(DISTINCT doc_id) AS docs,
+               {floor_docs_expr} AS floor_docs,
                MODE(constituency) FILTER (WHERE constituency IS NOT NULL) AS const,
                MODE(speaker_title) FILTER (
                    WHERE speaker_title IS NOT NULL
@@ -201,17 +231,21 @@ def build_terms_index(
                ) AS title
         FROM read_parquet('{sp_path}')
         GROUP BY 1, 2, 3
-        ORDER BY turns DESC
+        ORDER BY floor_turns DESC, turns DESC
         """
     ).fetchall()
-    for m, d, nm, turns, words, docs, const, title in rows:
+    for m, d, nm, turns, floor_turns, chair_turns, words, floor_words, docs, floor_docs, const, title in rows:
         per_term_rows.setdefault((m, d), []).append(
             {
                 "n": nm,
                 "f": fold_ascii(nm),
                 "s": int(turns),
+                "fs": int(floor_turns or 0),
+                "cs": int(chair_turns or 0),
                 "w": int(words or 0),
+                "fw": int(floor_words or 0),
                 "d": int(docs),
+                "fd": int(floor_docs or 0),
                 "c": const or "",
                 "t": title or "",
             }
@@ -220,26 +254,39 @@ def build_terms_index(
     def match_official_to_speaker(off_name: str, term_spks: list[dict]) -> tuple[dict | None, str]:
         fn = fold_ascii(off_name)
         toks = fn.split()
-        # 1. Exact folded match in this term
+        exact_sp = None
         for sp in term_spks:
             if sp["f"] == fn:
-                return sp, sp["n"]
-        # 2. Token subset / first+last match in this term
+                exact_sp = sp
+                break
+        # 2. Token subset / first+last / Turkish surname suffix variant (-oglu / -ogullari) in this term
+        cands = []
         if len(toks) >= 2:
-            cands = []
             for sp in term_spks:
                 st = sp["f"].split()
                 if len(st) < 2:
                     continue
+                same_first_sur_prefix = (
+                    toks[0] == st[0]
+                    and len(toks[-1]) >= 5
+                    and len(st[-1]) >= 5
+                    and (toks[-1].startswith(st[-1][:6]) or st[-1].startswith(toks[-1][:6]))
+                )
                 if (
                     all(t in st for t in toks)
                     or all(t in toks for t in st)
                     or (toks[0] == st[0] and toks[-1] == st[-1])
+                    or same_first_sur_prefix
                 ):
                     cands.append(sp)
-            if cands:
-                cands.sort(key=lambda x: -x["s"])
+            cands.sort(key=lambda x: -x["s"])
+        if exact_sp is not None:
+            # Prefer a dominant alias in the same term if the exact spelling is only a <=5-turn stray variant
+            if cands and cands[0] is not exact_sp and exact_sp["s"] <= 5 and cands[0]["s"] >= max(20, exact_sp["s"] * 10):
                 return cands[0], cands[0]["n"]
+            return exact_sp, exact_sp["n"]
+        if cands:
+            return cands[0], cands[0]["n"]
         # 3. No speeches in THIS term -> resolve to global canonical speaker name if they spoke in other terms
         if fn in global_by_fold:
             return None, global_by_fold[fn]
@@ -303,8 +350,12 @@ def build_terms_index(
                     continue
                 used_names.add(canon_nm)
                 s_term = matched["s"] if matched else 0
+                fs_term = matched["fs"] if matched else 0
+                cs_term = matched["cs"] if matched else 0
                 w_term = matched["w"] if matched else 0
+                fw_term = matched["fw"] if matched else 0
                 d_term = matched["d"] if matched else 0
+                fd_term = matched["fd"] if matched else 0
                 title = (matched["t"] if matched else "") or ""
                 note = om.get("note", "") or ""
                 if term_id == "KKTC:2" and om.get("party") == "DMP" and s_term == 0 and not note:
@@ -317,9 +368,13 @@ def build_terms_index(
                         "c": om.get("constituency", "") or (matched["c"] if matched else ""),
                         "t": title,
                         "s": s_term,
+                        "fs": fs_term,
+                        "cs": cs_term,
                         "ts": int(global_speaker_counts.get(canon_nm, s_term)),
                         "w": w_term,
+                        "fw": fw_term,
                         "d": d_term,
+                        "fd": fd_term,
                         "nt": note,
                     }
                 )
@@ -344,9 +399,13 @@ def build_terms_index(
                             "c": sp["c"],
                             "t": sp["t"],
                             "s": sp["s"],
+                            "fs": sp["fs"],
+                            "cs": sp["cs"],
                             "ts": int(global_speaker_counts.get(sp["n"], sp["s"])),
                             "w": sp["w"],
+                            "fw": sp["fw"],
                             "d": sp["d"],
+                            "fd": sp["fd"],
                             "nt": "" if partial else non_member_note(sp["t"]),
                         }
                     )
@@ -370,15 +429,19 @@ def build_terms_index(
                         "c": sp["c"],
                         "t": sp["t"],
                         "s": sp["s"],
+                        "fs": sp["fs"],
+                        "cs": sp["cs"],
                         "ts": int(global_speaker_counts.get(sp["n"], sp["s"])),
                         "w": sp["w"],
+                        "fw": sp["fw"],
                         "d": sp["d"],
+                        "fd": sp["fd"],
                         "nt": "",
                     }
                 )
 
-        # Sort: official MPs first (by speech count desc, then name), then other speakers
-        members.sort(key=lambda x: (-x["o"], -x["s"], x["n"]))
+        # Sort: official MPs first (by floor speech count desc, then total speech count desc, then name)
+        members.sort(key=lambda x: (-x["o"], -x["fs"], -x["s"], x["n"]))
         terms_out.append(
             {
                 "id": term_id,

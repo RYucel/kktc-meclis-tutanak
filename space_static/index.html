@@ -594,6 +594,203 @@
     border-bottom: 1px dotted var(--crimson);
   }
   .mp-all-link:hover { border-bottom-style: solid; }
+  .mp-chair-pill {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #F4EFE6;
+    border: 1px solid #E5DCCB;
+    color: var(--ink-muted);
+    font-size: 10.5px;
+    font-weight: 500;
+  }
+
+  /* Floor (Rostrum) Top / Bottom Speakers Leaderboard */
+  .floor-lb-card {
+    background: var(--paper-card);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--crimson);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .floor-lb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .floor-lb-title {
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .floor-lb-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+  }
+  .floor-lb-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .floor-lb-seg {
+    display: inline-flex;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .floor-lb-seg button {
+    border: none;
+    background: transparent;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .floor-lb-seg button.active {
+    background: var(--crimson);
+    color: #fff;
+  }
+  .floor-lb-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    user-select: none;
+  }
+  .floor-lb-stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 7px 11px;
+    margin-bottom: 13px;
+    background: var(--paper);
+    border: 1px solid #ECE6DA;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .floor-lb-stats strong { color: var(--ink); }
+  .floor-lb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 780px) {
+    .floor-lb-grid { grid-template-columns: 1fr; }
+  }
+  .floor-lb-col {
+    border: 1px solid #EAE3D6;
+    border-radius: 8px;
+    padding: 12px 13px;
+    background: #FCFBF8;
+  }
+  .floor-lb-col.top { border-top: 3px solid #2F6F4E; }
+  .floor-lb-col.bottom { border-top: 3px solid #B45309; }
+  .floor-lb-col-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .floor-lb-col-hdr span {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .floor-lb-list { display: flex; flex-direction: column; gap: 7px; }
+  .floor-lb-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 9px;
+    border: 1px solid #EFE9DD;
+    border-radius: 7px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.14s, transform 0.12s;
+  }
+  .floor-lb-row:hover { border-color: var(--crimson); transform: translateY(-1px); }
+  .floor-lb-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .floor-lb-who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .floor-lb-rank {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    min-width: 20px;
+  }
+  .floor-lb-name {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .floor-lb-val {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .floor-lb-bar-wrap {
+    height: 5px;
+    background: #EFEAE0;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .floor-lb-bar { height: 100%; border-radius: 99px; }
+  .floor-lb-col.top .floor-lb-bar { background: linear-gradient(90deg, #2F6F4E, #4E9A71); }
+  .floor-lb-col.bottom .floor-lb-bar { background: linear-gradient(90deg, #D97706, #F59E0B); }
+  .floor-lb-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    flex-wrap: wrap;
+  }
+  .floor-lb-foot {
+    margin-top: 9px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+  }
 
   /* Active Unified Synonym/Topic Filter Pill & Hint in Search */
   .synonym-banner {
@@ -1055,6 +1252,7 @@
   <section id="terms-view" aria-label="Dönemlere Göre Milletvekilleri">
     <div class="terms-nav-panel" id="terms-nav"></div>
     <div class="term-hero" id="term-hero"></div>
+    <div id="term-floor-leaderboard"></div>
     <div id="term-agenda-slot"></div>
     <div id="term-members-list"></div>
   </section>
@@ -1242,8 +1440,11 @@ let activeTrendMetric = 'pct'; // 'pct' | 'count'
 let activeTopicFilter = null; // { kind, id, label, note, terms: [...] }
 let termFilterQuery = '';
 let termFilterDistrict = '';
-let termSortMode = 'speeches'; // 'speeches' | 'alpha'
+let termSortMode = 'floor_desc'; // 'floor_desc' | 'floor_asc' | 'words_desc' | 'total_desc' | 'alpha'
 let termClickScope = 'term';   // 'term' | 'all'
+let floorLbN = 5;              // 5 | 3
+let floorLbMetric = 'fs';      // 'fs' | 'fw'
+let floorLbIncludeSpecial = false;
 let db = null;
 let conn = null;
 let duckReadyPromise = null;
@@ -1314,7 +1515,7 @@ function termVariants(tNorm) {
 async function loadIndex() {
   const [rSpk, rTerms, rTopics, rSpkTopics, rBios] = await Promise.all([
     fetch(ASSET_BASE + 'speakers_index.json'),
-    fetch(ASSET_BASE + 'terms_index.json').catch(() => null),
+    fetch(ASSET_BASE + 'terms_index.json?v=2').catch(() => null),
     fetch(ASSET_BASE + 'topics_index.json').catch(() => null),
     fetch(ASSET_BASE + 'speaker_topics.json').catch(() => null),
     fetch(ASSET_BASE + 'mp_bios.json').catch(() => null),
@@ -2195,6 +2396,7 @@ function renderActiveTermBody() {
     const cyPeriod = CY_PARLIAMENT_PERIODS.find(p => p.id === activeTermId) || CY_PARLIAMENT_PERIODS[0];
     if (!termsById.has(cyPeriod.id)) {
       const yrBounds = cyPeriod.years.split('–');
+      $('term-floor-leaderboard').innerHTML = '';
       $('term-agenda-slot').innerHTML = '';
       $('term-members-list').innerHTML = '';
       $('term-hero').innerHTML = `
@@ -2281,7 +2483,10 @@ function renderActiveTermBody() {
       <div class="field">
         <label for="term-sort">Sıralama</label>
         <select id="term-sort">
-          <option value="speeches"${termSortMode === 'speeches' ? ' selected' : ''}>Konuşma Sayısı</option>
+          <option value="floor_desc"${termSortMode === 'floor_desc' ? ' selected' : ''}>Kürsü Konuşması (En Çok → En Az)</option>
+          <option value="floor_asc"${termSortMode === 'floor_asc' ? ' selected' : ''}>Kürsü Konuşması (En Az → En Çok)</option>
+          <option value="words_desc"${termSortMode === 'words_desc' ? ' selected' : ''}>Kürsü Kelime Sayısı (En Çok)</option>
+          <option value="total_desc"${termSortMode === 'total_desc' ? ' selected' : ''}>Toplam Söz (Başkan/Katip Dahil)</option>
           <option value="alpha"${termSortMode === 'alpha' ? ' selected' : ''}>Alfabetik (A–Z)</option>
         </select>
       </div>
@@ -2308,8 +2513,200 @@ function renderActiveTermBody() {
   $('term-sort').onchange = e => { termSortMode = e.target.value; renderTermMemberCards(term); };
   $('term-scope').onchange = e => { termClickScope = e.target.value; };
 
+  renderTermFloorLeaderboard(term);
   renderTermAgendaStrip(term.id);
   renderTermMemberCards(term);
+}
+
+function getMemberFloor(m) {
+  return {
+    fs: m.fs != null ? m.fs : (m.s || 0),
+    fw: m.fw != null ? m.fw : (m.w || 0),
+    fd: m.fd != null ? m.fd : (m.d || 0),
+    cs: m.cs != null ? m.cs : 0,
+  };
+}
+
+function renderTermFloorLeaderboard(term) {
+  const slot = $('term-floor-leaderboard');
+  if (!slot || !term || !term.members?.length) {
+    if (slot) slot.innerHTML = '';
+    return;
+  }
+
+  const isFullOfficial = Boolean(term.official && !term.partial);
+  const pool = isFullOfficial
+    ? term.members.filter(m => m.o === 1)
+    : term.members.filter(m => {
+        const st = getMemberFloor(m);
+        return st.fs > 0 || st.cs > 0;
+      });
+
+  if (pool.length < 4) {
+    slot.innerHTML = '';
+    return;
+  }
+
+  const metricVal = m => {
+    const st = getMemberFloor(m);
+    return floorLbMetric === 'fw' ? st.fw : st.fs;
+  };
+
+  const fsVals = pool.map(m => getMemberFloor(m).fs).sort((a, b) => a - b);
+  const sumFs = fsVals.reduce((acc, v) => acc + v, 0);
+  const avgFs = Math.round(sumFs / fsVals.length);
+  const mid = Math.floor(fsVals.length / 2);
+  const medFs = fsVals.length % 2 ? fsVals[mid] : Math.round((fsVals[mid - 1] + fsVals[mid]) / 2);
+  const zeroFloorCnt = fsVals.filter(v => v === 0).length;
+
+  const chairMin = Math.min(1000, Math.max(25, Math.round((term.speeches || 0) * 0.025)));
+  const isSpecialBottom = m => {
+    const st = getMemberFloor(m);
+    const heavyChair = st.cs >= chairMin && st.cs > st.fs * 3;
+    const isBoycott = /boykot/i.test(m.nt || '');
+    return heavyChair || isBoycott;
+  };
+
+  const excluded = floorLbIncludeSpecial ? [] : pool.filter(isSpecialBottom);
+  const bottomCandidates = floorLbIncludeSpecial ? pool : pool.filter(m => !isSpecialBottom(m));
+  const effBottomPool = bottomCandidates.length >= floorLbN ? bottomCandidates : pool;
+
+  const topSorted = [...pool].sort((a, b) =>
+    (metricVal(b) - metricVal(a))
+    || (getMemberFloor(b).fs - getMemberFloor(a).fs)
+    || (getMemberFloor(b).fw - getMemberFloor(a).fw)
+    || a.n.localeCompare(b.n, 'tr')
+  );
+  const topList = topSorted.slice(0, floorLbN);
+  const maxVal = Math.max(1, metricVal(topList[0] || pool[0]));
+
+  const bottomSorted = [...effBottomPool].sort((a, b) =>
+    (metricVal(a) - metricVal(b))
+    || (getMemberFloor(a).fs - getMemberFloor(b).fs)
+    || (getMemberFloor(a).fw - getMemberFloor(b).fw)
+    || a.n.localeCompare(b.n, 'tr')
+  );
+  const bottomList = bottomSorted.slice(0, floorLbN);
+
+  const renderRow = (m, idx, isBottom) => {
+    const st = getMemberFloor(m);
+    const val = metricVal(m);
+    const pct = Math.max(val > 0 ? 4 : 0, Math.round((val / maxVal) * 100));
+    const unit = floorLbMetric === 'fw' ? 'kelime' : 'kürsü';
+    const secText = floorLbMetric === 'fw'
+      ? `${st.fs.toLocaleString('tr-TR')} kürsü · ${st.fd} birleşim`
+      : `${st.fw.toLocaleString('tr-TR')} kelime · ${st.fd} birleşim`;
+    const pCls = partyClass(m.p);
+    const chairPill = st.cs > 0
+      ? `<span class="mp-chair-pill" title="Başkanlık Divanı / Katip olarak yapılan oturum yönetimi sözleri">+${st.cs.toLocaleString('tr-TR')} divan</span>`
+      : '';
+    const noteHint = isBottom && m.nt
+      ? `<span style="color:var(--brass);font-style:italic" title="${escHtml(m.nt)}">${escHtml(m.nt.length > 42 ? m.nt.slice(0, 40) + '…' : m.nt)}</span>`
+      : '';
+    return `
+      <div class="floor-lb-row" data-lb-mp="${escHtml(m.n)}" title="Kürsü konuşmalarını görmek için tıklayın">
+        <div class="floor-lb-row-top">
+          <div class="floor-lb-who">
+            <span class="floor-lb-rank">#${idx + 1}</span>
+            <span class="floor-lb-name">${escHtml(m.n)}</span>
+            ${m.p ? `<span class="party-badge ${pCls}">${escHtml(m.p)}</span>` : ''}
+            ${chairPill}
+          </div>
+          <span class="floor-lb-val">${val.toLocaleString('tr-TR')} ${unit}</span>
+        </div>
+        <div class="floor-lb-bar-wrap"><div class="floor-lb-bar" style="width:${pct}%"></div></div>
+        <div class="floor-lb-meta">
+          <span>${secText}</span>
+          ${noteHint}
+        </div>
+      </div>
+    `;
+  };
+
+  const excludedNote = excluded.length
+    ? `<div class="floor-lb-foot">Ağırlıklı Başkanlık Divanı görevi veya boykot nedeniyle En Az listesinden hariç tutulanlar: ${excluded.slice(0, 6).map(m => {
+        const st = getMemberFloor(m);
+        return `<strong>${escHtml(m.n)}</strong> (${/boykot/i.test(m.nt || '') ? 'boykot' : `${st.cs.toLocaleString('tr-TR')} divan`})`;
+      }).join(', ')}${excluded.length > 6 ? ` +${excluded.length - 6} kişi` : ''}.</div>`
+    : '';
+
+  slot.innerHTML = `
+    <section class="floor-lb-card" aria-label="Kürsüde En Çok ve En Az Konuşan Vekiller">
+      <div class="floor-lb-head">
+        <div>
+          <div class="floor-lb-title">
+            Kürsüde En Çok &amp; En Az Konuşan Vekiller
+            <span class="tag olive">Başkan &amp; Katip Hariç</span>
+          </div>
+          <div class="floor-lb-sub">
+            Yalnızca milletvekili/bakan sıfatıyla kürsüden yapılan konuşmalar sayılır; Meclis Başkanı ve Katip oturum yönetimi sözleri ayrıca gösterilir.
+          </div>
+        </div>
+        <div class="floor-lb-controls">
+          <div class="floor-lb-seg" role="group" aria-label="Gösterilen kişi sayısı">
+            <button type="button" data-lb-n="3" class="${floorLbN === 3 ? 'active' : ''}">İlk/Son 3</button>
+            <button type="button" data-lb-n="5" class="${floorLbN === 5 ? 'active' : ''}">İlk/Son 5</button>
+          </div>
+          <div class="floor-lb-seg" role="group" aria-label="Sıralama ölçütü">
+            <button type="button" data-lb-m="fs" class="${floorLbMetric === 'fs' ? 'active' : ''}">Konuşma</button>
+            <button type="button" data-lb-m="fw" class="${floorLbMetric === 'fw' ? 'active' : ''}">Kelime</button>
+          </div>
+          <label class="floor-lb-chk" title="Meclis Başkanı gibi ağırlıklı divan görevi yürütenleri ve boykot edenleri En Az listesine dahil et">
+            <input type="checkbox" id="floor-lb-inc-special"${floorLbIncludeSpecial ? ' checked' : ''}>
+            Divan / boykot dahil
+          </label>
+        </div>
+      </div>
+      <div class="floor-lb-stats">
+        <span>Değerlendirilen: <strong>${pool.length}</strong> ${isFullOfficial ? 'resmî vekil' : 'aktif konuşmacı'}</span>
+        <span>Kürsü ortalaması: <strong>${avgFs.toLocaleString('tr-TR')}</strong></span>
+        <span>Medyan: <strong>${medFs.toLocaleString('tr-TR')}</strong></span>
+        ${isFullOfficial ? `<span>0 kürsü sözü: <strong>${zeroFloorCnt}</strong> vekil</span>` : ''}
+      </div>
+      <div class="floor-lb-grid">
+        <div class="floor-lb-col top">
+          <div class="floor-lb-col-hdr">
+            En Çok Konuşan ${floorLbN} Vekil
+            <span>Kürsü · tıklayarak oku</span>
+          </div>
+          <div class="floor-lb-list">${topList.map((m, i) => renderRow(m, i, false)).join('')}</div>
+        </div>
+        <div class="floor-lb-col bottom">
+          <div class="floor-lb-col-hdr">
+            ${isFullOfficial ? `En Az Konuşan ${floorLbN} Vekil` : `Söz Alanlar Arasında En Az Konuşan ${floorLbN}`}
+            <span>Kürsü · tıklayarak oku</span>
+          </div>
+          <div class="floor-lb-list">${bottomList.map((m, i) => renderRow(m, i, true)).join('')}</div>
+          ${excludedNote}
+        </div>
+      </div>
+    </section>
+  `;
+
+  slot.querySelectorAll('[data-lb-n]').forEach(btn => {
+    btn.onclick = () => {
+      floorLbN = Number(btn.dataset.lbN) || 5;
+      renderTermFloorLeaderboard(term);
+    };
+  });
+  slot.querySelectorAll('[data-lb-m]').forEach(btn => {
+    btn.onclick = () => {
+      floorLbMetric = btn.dataset.lbM === 'fw' ? 'fw' : 'fs';
+      renderTermFloorLeaderboard(term);
+    };
+  });
+  const chk = $('floor-lb-inc-special');
+  if (chk) {
+    chk.onchange = () => {
+      floorLbIncludeSpecial = chk.checked;
+      renderTermFloorLeaderboard(term);
+    };
+  }
+  slot.querySelectorAll('[data-lb-mp]').forEach(row => {
+    row.onclick = () => {
+      openMemberSpeeches(row.dataset.lbMp, false, 'milletvekili_bakan');
+    };
+  });
 }
 
 function renderTermMemberCards(term) {
@@ -2324,14 +2721,27 @@ function renderTermMemberCards(term) {
     return true;
   });
 
-  const sorter = (a, b) => termSortMode === 'alpha'
-    ? a.n.localeCompare(b.n, 'tr')
-    : ((b.s - a.s) || a.n.localeCompare(b.n, 'tr'));
+  const sorter = (a, b) => {
+    const fa = getMemberFloor(a);
+    const fb = getMemberFloor(b);
+    if (termSortMode === 'alpha') return a.n.localeCompare(b.n, 'tr');
+    if (termSortMode === 'floor_asc') return (fa.fs - fb.fs) || (fa.fw - fb.fw) || a.n.localeCompare(b.n, 'tr');
+    if (termSortMode === 'words_desc') return (fb.fw - fa.fw) || (fb.fs - fa.fs) || a.n.localeCompare(b.n, 'tr');
+    if (termSortMode === 'total_desc') return (b.s - a.s) || a.n.localeCompare(b.n, 'tr');
+    return (fb.fs - fa.fs) || (b.s - a.s) || a.n.localeCompare(b.n, 'tr');
+  };
 
   const renderCard = m => {
+    const st = getMemberFloor(m);
     const pCls = partyClass(m.p);
     const hasCareerMore = m.ts > m.s;
     const isZero = m.s === 0;
+    const chairPill = st.cs > 0
+      ? `<span class="mp-chair-pill" title="Başkan / Katip oturum yönetimi sözleri">+${st.cs.toLocaleString('tr-TR')} divan</span>`
+      : '';
+    const footStat = isZero
+      ? 'Bu dönemde <strong>0</strong> söz'
+      : `<strong>${st.fs.toLocaleString('tr-TR')}</strong> kürsü${chairPill} · ${st.fd || m.d} birleşim`;
     return `
       <div class="mp-card${isZero ? ' muted' : ''}" data-mp="${escHtml(m.n)}" data-zero="${isZero ? '1' : '0'}" data-ts="${m.ts}">
         <div>
@@ -2346,7 +2756,7 @@ function renderTermMemberCards(term) {
           ${m.nt ? `<div class="mp-note" style="margin-top:5px">${escHtml(m.nt)}</div>` : ''}
         </div>
         <div class="mp-foot">
-          <span>${isZero ? 'Bu dönemde <strong>0</strong> söz' : `<strong>${m.s.toLocaleString('tr-TR')}</strong> konuşma · ${m.d} birleşim`}</span>
+          <span>${footStat}</span>
           ${hasCareerMore ? `<a href="#" class="mp-all-link" data-mp-all="${escHtml(m.n)}" title="Tüm dönemlerdeki konuşmalarını aç">Tüm arşiv (${m.ts.toLocaleString('tr-TR')})</a>` : ''}
         </div>
       </div>
@@ -2393,9 +2803,10 @@ function renderTermMemberCards(term) {
   }
 }
 
-function openMemberSpeeches(name, forceAll = false) {
+function openMemberSpeeches(name, forceAll = false, roleFilter = '') {
   const term = termsById.get(activeTermId);
   for (const f of ['q', 'from_year', 'to_year', 'role']) $(f).value = '';
+  if (roleFilter) $('role').value = roleFilter;
   activeTopicFilter = null;
   renderSynonymBanner();
   $('speaker').value = name;

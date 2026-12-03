@@ -149,7 +149,7 @@ HF Dataset: stevevaius/KKTC_Meclis_Tutanak     HF Static Space: KKTC-Meclis-Tuta
 | :--- | :--- |
 | `cloudflare/worker.js` | Cloudflare Worker (`kktc-meclis-arsivi`) proxying `kktcmeclisarsivi.org` → HF Static Space. Functions: `fetch()` (single-hop `http://`/`www.` → `https://` 301 redirect, `POST /api/event` → `env.ANALYTICS.writeDataPoint`, `GET`/`HEAD` `/robots.txt` & `/sitemap.xml`, `GET`/`HEAD` Edge-SSR routes), `handleSitemap()` (704 canonical URLs cached in `caches.default` 1h), `resolveSeoMeta()` (matches `/konusmaci/<slug>`, `/donem/<slug>`, `/karsilastir/<slug>`, `/gundem/<slug>` and builds `Schema.org` JSON-LD + `#seo-ssr-slot` HTML via `HTMLRewriter`), `buildNotFoundResponse()`, `breadcrumbLd()`, `fetchUpstreamJson()`, `slugifyTr()`. |
 | `cloudflare/wrangler.jsonc` | Worker manifest (`name: "kktc-meclis-arsivi"`, `compatibility_date: "2026-12-02"`, `observability` logs+traces, `ANALYTICS` → `meclis_events`). |
-| `space_static/index.html` | Single-file serverless SPA using DuckDB-WASM (`ensureDuckDB`, `ensureShardRegistered`, `resolveQuerySource`, `runPagedSpeechQuery`, `queryParliamentSide`), clean-path URL router (`syncUrl`), 3 wings (`north`, `cy`, `compare`), `CY_PARLIAMENT_PERIODS` (`KC`–`KC:13`), 14 `HISTORICAL_MILESTONES`, `Schema.org` `@graph` (`WebSite`, `Dataset`, `FAQPage`), and **W3C WebMCP** (`document.modelContext` / `navigator.modelContext` / `window.meclisMCP`) registering 5 read-only tools (`search_speeches`, `compare_parliaments`, `get_speaker_profile`, `get_speech_context`, `list_archive_catalog`). |
+| `space_static/index.html` | Single-file serverless SPA using DuckDB-WASM (`ensureDuckDB`, `ensureShardRegistered`, `resolveQuerySource`, `runPagedSpeechQuery`, `queryParliamentSide`), clean-path URL router (`syncUrl`), 3 wings (`north`, `cy`, `compare`), `CY_PARLIAMENT_PERIODS` (`KC`–`KC:13`), 14 `HISTORICAL_MILESTONES`, per-term floor-only leaderboard (`renderTermFloorLeaderboard` showing Top/Bottom 3 & 5 MPs excluding `baskan`/`gecici_baskan`/`katip` turns + floor-vs-chair MP card breakdown), `Schema.org` `@graph` (`WebSite`, `Dataset`, `FAQPage`), and **W3C WebMCP** (`document.modelContext` / `navigator.modelContext` / `window.meclisMCP`) registering 5 read-only tools (`search_speeches`, `compare_parliaments`, `get_speaker_profile`, `get_speech_context`, `list_archive_catalog`). |
 | `space_static/llms.txt` | Public machine-readable guide served at `https://kktcmeclisarsivi.org/llms.txt` documenting WebMCP tools, JSON indices, Parquet URLs (`KC.parquet`–`KC_13.parquet`), and Edge-SSR routes. |
 | `space/` *(LEGACY)* | Deprecated Docker Space prototype (`Dockerfile`, `app.py`, `README.md`). **Not deployed; do not edit.** |
 
@@ -175,7 +175,7 @@ HF Dataset: stevevaius/KKTC_Meclis_Tutanak     HF Static Space: KKTC-Meclis-Tuta
   `speaker_name`, `speech_count`, `word_count`, `doc_count`, `first_date`, `last_date`, `meclisler`, `donemler`, `titles`, `constituencies`, `raw_variants`.
 * **Space JSON Indices** (`https://kktcmeclisarsivi.org/*.json`):
   * `speakers_index.json`: `{ stats: { speeches, docs, total_docs, words, min_date, max_date, speakers, speakers_verified, verified_turn_share, latest_*, synced_at }, speakers: [{ n, f, s, w, d, a, b, v, r, p, c, t, al, yr }] }`
-  * `terms_index.json`: `{ generated_at, terms: [{ id, meclis, donem, label, years, group, docs, speeches, min_date, max_date, official, partial, members: [{ n, o, p, c, t, s, ts, w, d, nt }] }] }`
+  * `terms_index.json`: `{ generated_at, terms: [{ id, meclis, donem, label, years, group, docs, speeches, min_date, max_date, official, partial, members: [{ n, o, p, c, t, s, fs, cs, ts, w, fw, d, fd, nt }] }] }` (`fs`/`fw`/`fd` = floor/rostrum `milletvekili_bakan` turns/words/docs; `cs` = presiding/clerk `baskan`/`gecici_baskan`/`katip` turns)
   * `topics_index.json` / `speaker_topics.json`: 20 consolidated topics, 92 unified concepts, per-term and per-speaker counts/shares.
 
 ---
@@ -217,7 +217,7 @@ HF Dataset: stevevaius/KKTC_Meclis_Tutanak     HF Static Space: KKTC-Meclis-Tuta
 Run after code, sync, or Worker changes:
 
 ```powershell
-# Core unit tests (94 tests, runs in .venv)
+# Core unit tests (97 tests, runs in .venv)
 .venv\Scripts\python.exe -m pytest `
   tests/test_speaker_resolution.py `
   tests/test_parser.py `
@@ -226,7 +226,8 @@ Run after code, sync, or Worker changes:
   tests/test_cy_translate_hardening.py `
   tests/test_cy_translate_validation.py `
   tests/test_webmcp_and_wings.py `
-  tests/test_sync_incremental_cy.py
+  tests/test_sync_incremental_cy.py `
+  tests/test_terms_floor_stats.py
 
 # Cloudflare Worker syntax check
 node --check cloudflare/worker.js
