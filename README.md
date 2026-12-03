@@ -1,14 +1,16 @@
-# Kıbrıs Meclis Tutanakları Arşivi (1960–2026) — Açık Veri Seti & Sunucusuz Arama
+# Kıbrıs Meclis Tutanakları Arşivi (1960–2026+) — Açık Veri Seti & Sunucusuz Arama
 
 * **Canlı Web Uygulaması (Özel Alan Adı):** https://kktcmeclisarsivi.org
 * **Hugging Face Static Space:** https://huggingface.co/spaces/stevevaius/KKTC-Meclis-Tutanak-Arama
 * **Açık Veri Seti (Hugging Face Hub, CC BY 4.0):** https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak
-* **Ajan / Geliştirici Devir Notları:** [AGENTS.md](AGENTS.md) · [llms.txt](https://kktcmeclisarsivi.org/llms.txt)
+* **LLM / Geliştirici Kod ve Fonksiyon Rehberi:** [AGENTS.md](AGENTS.md) · [llms.txt](https://kktcmeclisarsivi.org/llms.txt)
 
-1960–2026 arasını kapsayan **66 yıllık kesintisiz iki toplumlu meclis arşivi**:
-Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs Türk meclislerinin (`1963–2026`) **ve** Kıbrıs Cumhuriyeti Temsilciler Meclisi'nin (`1960–2026`, `12/12` tüm yasama dönemleri) resmî tutanaklarını (`evrakcm.gov.ct.tr` ve `parliament.cy`) tam otomatik biçimde indirir, konuşmacı bazlı (speaker-turn) ayrıştırır, Yunanca tutanakları NLLB-200 ile Türkçeye çevirir ve tarayıcı içi DuckDB-WASM ile sunar.
+1960'tan günümüze **66+ yıllık kesintisiz iki toplumlu meclis arşivi**:
+Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs Türk meclislerinin (`1963–2026`) **ve** Kıbrıs Cumhuriyeti Temsilciler Meclisi'nin (`1960–2026+`, `13/13` tüm yasama dönemleri — aktif `KC:13` `ΙΓ΄` dahil) resmî tutanaklarını (`evrakcm.gov.ct.tr`, `cm.gov.ct.tr/Tutanaklar` ve `parliament.cy`) tam otomatik biçimde indirir, konuşmacı bazlı (speaker-turn) ayrıştırır, Yunanca tutanakları NLLB-200 ile Türkçeye çevirir ve tarayıcı içi DuckDB-WASM ile sunar.
 
-**Canlı Arşiv Kapsamı:** **`1.761.022`** konuşma (`1.283.172` Kuzey + `477.850` Güney) · **`6.319`** birleşim (`3.719` Kuzey + `2.600` Güney) · **`30`** yasama dönemi (`18` Kuzey + `12` Güney) · **`7.610`** konuşmacı kaydı (`704` doğrulanmış kişi) · **`20`** birleştirilmiş gündem konusu.
+**Canlı Arşiv Kapsamı (`2026-12-03`):** **`1.761.331`** konuşma (`1.283.172` Kuzey + `478.159` Güney) · **`144,57M`** kelime · **`6.322`** tekil birleşim (`3.719` Kuzey + `2.603` Güney; `6.075` `documents.parquet` belgesi) · **`31`** yasama dönemi (`18` Kuzey + `13` Güney) · **`7.611`** konuşmacı kaydı (`704` doğrulanmış kişi, `%98,87` doğrulanmış konuşma payı) · **`20`** birleştirilmiş gündem konusu.
+
+*(Tüm 30 Python modülünün fonksiyon haritası, Parquet/JSON şemaları ve operasyon kuralları için [AGENTS.md](AGENTS.md) dosyasına bakın.)*
 
 ---
 
@@ -33,11 +35,11 @@ Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs 
 
 ---
 
-## 2. Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`, `12/12` Dönem) & Çeviri Hattı
+## 2. Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026+`, `13/13` Dönem) & Çeviri Hattı
 
-* **`src/cy_parse.py` & `src/cy_modern.py`:** `1960–1964` tarihi dönemleri ile `1964–2026` (`KC` / `KC:2` … `KC:12`) taranmış/dijital Temsilciler Meclisi tutanaklarını (`ell` OCR dahil) oturum ve konuşmacı bazında ayrıştırır, dönem vekil listeleriyle eşleştirir.
-* **`src/cy_translate_nllb.py` & `notebooks/colab_translate_nllb.ipynb`:** Yunanca konuşmaları **NLLB-200 (`1.3B` / CTranslate2 FP16)** ile yerel GPU'da (`RTX 3060`) veya Google Colab (`A100/L4`) / Kaggle (`2x T4`) üzerinde Türkçe çeviriye dönüştürür (`export_colab_queue.py` ile kuyruk paylaşımı).
-* **`src/cy_translate.py` Kalite Kilidi:** `detect_translation_defect()` ve `is_valid_turkish_translation()` işlevleri çeviri önbelleğindeki olası Yunanca harf artığı, Greeklish veya çevrilmemiş İngilizce metinleri reddeder (`477.850` canlı KC konuşmasının tamamı sıfır kusurla doğrulandı).
+* **`src/cy_parse.py` & `src/cy_modern.py`:** `1960–1964` tarihi dönemleri ile `1964–2026+` (`KC` / `KC:2` … `KC:13`) taranmış/dijital Temsilciler Meclisi tutanaklarını (`ell` OCR ve Word-2007 `/ToUnicode` CMap onarımı dahil) oturum ve konuşmacı bazında ayrıştırır, dönem vekil listeleri ve yoklama cetvelleriyle eşleştirir (`PeriodSpeakerResolver`).
+* **`src/cy_translate_nllb.py` & `notebooks/colab_translate_nllb.ipynb`:** Yunanca konuşmaları **NLLB-200 (`1.3B` / CTranslate2 FP16)** ile yerel GPU'da (`RTX 3060`, `translate_speeches_with_nllb()`) veya Google Colab (`A100/L4`) / Kaggle (`2x T4`) üzerinde Türkçe çeviriye dönüştürür (`export_colab_queue.py` ile kuyruk paylaşımı).
+* **`src/cy_translate.py` Kalite Kilidi:** `detect_translation_defect()` ve `is_valid_turkish_translation()` işlevleri çeviri önbelleğindeki olası Yunanca harf artığı, Greeklish veya çevrilmemiş İngilizce metinleri reddeder (`478.159` canlı KC konuşmasının tamamı sıfır kusurla doğrulandı).
 * **`src/cy_build.py` & `src/reprocess_docs.py`:** Kuzey ve Güney tutanaklarını ortak şemada birleştirir (`speeches.parquet`, `documents.parquet`, `terms_cache/*.parquet`) ve Space JSON indekslerini atomik olarak günceller.
 
 ---
@@ -46,7 +48,7 @@ Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs 
 
 * **`cloudflare/worker.js` & `cloudflare/wrangler.jsonc`:** Hugging Face Static Space önündeki Cloudflare Worker (`kktc-meclis-arsivi`):
   * **Edge-SSR (`HTMLRewriter`):** `/konusmaci/<slug>`, `/donem/<slug>`, `/karsilastir/<slug>` ve `/gundem/<slug>` rotaları için dinamik `<title>`, `<meta description>`, `<link rel="canonical">`, `Schema.org` JSON-LD (`Person`, `Dataset`, `CollectionPage`, `BreadcrumbList`) ve botlar için ön-işlenmiş `#seo-ssr-slot` HTML üretir; geçersiz slug'larda `404` döner.
-  * **Site Haritası & Tarama:** `GET` ve `HEAD` destekli `/sitemap.xml` (**702** benzersiz kanonik URL, `caches.default` edge önbellekli) ve `/robots.txt`, ayrıca tek adımda `http://` / `www.` → `https://kktcmeclisarsivi.org` `301` yönlendirmesi.
+  * **Site Haritası & Tarama:** `GET` ve `HEAD` destekli `/sitemap.xml` (**704** benzersiz kanonik URL, `caches.default` edge önbellekli) ve `/robots.txt`, ayrıca tek adımda `http://` / `www.` → `https://kktcmeclisarsivi.org` `301` yönlendirmesi.
   * **Çerezsiz Analitik:** `/api/event` uç noktasıyla Cloudflare Workers Analytics Engine (`meclis_events`) üzerinden anonim kullanım telemetrisi toplar.
 * **`space_static/index.html` & `space_static/llms.txt`:**
   * Tarayıcı içi DuckDB-WASM motoru, 14 tarihsel karşılaştırma dönüm noktası, 20 konu kümesi ve `Schema.org` (`WebSite` + `Dataset` + `FAQPage`) işaretlemesi.
@@ -54,12 +56,13 @@ Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs 
 
 ---
 
-## 4. Otomatik Güncelleme (Windows Görev Zamanlayıcı)
+## 4. İki Toplumlu Otomatik Güncelleme (Windows Görev Zamanlayıcı)
 
 [`scripts/run_sync.ps1`](scripts/run_sync.ps1), [`src/sync_incremental.py`](src/sync_incremental.py) betiğini haftada bir (Pazartesi 10:00, bilgisayar kapalıysa açıldığı ilk anda otomatik telafi edecek şekilde `StartWhenAvailable` ile) çalıştırır:
-1. `evrakcm.gov.ct.tr`'yi tarar ve Hugging Face'teki mevcut `documents.parquet` listesiyle (~50 KB HTTP range isteğiyle) karşılaştırır.
-2. Yeni tutanak yoksa ~9 saniyede çıkar.
-3. Yeni tutanak varsa yalnızca yenileri indirip işler, Parquet dosyalarını yeniden sıralayıp hem Hugging Face Dataset'e hem Static Space (`speakers_index.json`) deposuna yükler.
+1. Hem **Kuzey** kaynaklarını (`evrakcm.gov.ct.tr` + `cm.gov.ct.tr/Tutanaklar`) hem de **Güney** güncel dönem sayfasını (`parliament.cy` — alt dönem/oturum klasörleri dahil) tarar ve Hugging Face'teki `documents.parquet` kaydıyla (`doc_id`, `(donem, tarih, birlesim)` ve normalize `source_url`) karşılaştırır.
+2. Yeni tutanak yoksa temiz şekilde çıkar.
+3. Yeni KKTC tutanakları varsa saf Python çıkarıcı + 3. geçiş konuşmacı çözümleme ile işler; yeni `parliament.cy` birleşimleri varsa `cy_modern.py` ile ayrıştırıp yerel **RTX 3060 + NLLB-200 FP16** (`translate_speeches_with_nllb`, `beam_size=2`) ile Türkçeye çevirir ve doğrulama kilidinden (`is_valid_turkish_translation`) geçirir (çevrilmemiş Yunanca kalırsa yüklemeyi durdurur).
+4. `speeches.parquet`, `documents.parquet`, `speakers.parquet`, etkilenen `terms_cache/*.parquet` parçaları, güncel iki toplumlu Dataset `README.md` kartı ve 4 Space JSON indeksini (`speakers_index.json`, `terms_index.json`, `topics_index.json`, `speaker_topics.json`) Hugging Face'e otomatik yükler.
 
 ---
 
@@ -97,7 +100,7 @@ python src/recanonicalize.py --from-hub --upload --upload-ui      # rapor uyguns
 
 Rapordaki (`data/parsed/speaker_resolution_report.json`) her eşleme (`from` → `to`, yöntem, söz sayısı) incelenebilir; ham etiket her zaman `speaker_name_parsed` sütununda kalır.
 
-**Deploy güvenliği:** Space indeksleri her zaman Parquet ile birlikte üretilmelidir. `recanonicalize.py` ve `reprocess_docs.py` indeksleri varsayılan olarak Space ile birlikte günceller. `src/deploy_space.py` varsayılan olarak yalnızca arayüz/doküman dosyalarını (`index.html`, `README.md`, `og-image.png`, `mp_bios.json`, `llms.txt`) yükler; `--with-indices` verilirse yerel `speakers_index.json` canlıdakinden eskiyse yüklemeyi reddeder.
+**Deploy güvenliği:** Space indeksleri her zaman Parquet ile birlikte üretilmelidir. `sync_incremental.py`, `recanonicalize.py` ve `reprocess_docs.py` indeksleri Parquet ile birlikte günceller. `src/deploy_space.py` varsayılan olarak yalnızca arayüz/doküman dosyalarını (`index.html`, `README.md`, `og-image.png`, `mp_bios.json`, `llms.txt`) yükler; `--with-indices` verilirse yerel `speakers_index.json` canlıdakinden eskiyse yüklemeyi reddeder.
 
 **Arayüz:** `speakers_index.json` girdileri `v` (doğrulanmış kişi), `r` (makam etiketi) ve `p` (eşleşmeyen ama temiz, nadir gerçek isim; ör. `Fazıl Küçük`, `Emine Çolak`) bayraklarını taşır.
 
@@ -106,6 +109,15 @@ Rapordaki (`data/parsed/speaker_resolution_report.json`) her eşleme (`from` →
 ## 7. Testler
 
 ```powershell
-.venv\Scripts\python.exe -m pytest tests/test_speaker_resolution.py tests/test_parser.py tests/test_topics.py tests/test_cy_modern.py tests/test_cy_translate_hardening.py tests/test_cy_translate_validation.py tests/test_webmcp_and_wings.py
+.venv\Scripts\python.exe -m pytest `
+  tests/test_speaker_resolution.py `
+  tests/test_parser.py `
+  tests/test_topics.py `
+  tests/test_cy_modern.py `
+  tests/test_cy_translate_hardening.py `
+  tests/test_cy_translate_validation.py `
+  tests/test_webmcp_and_wings.py `
+  tests/test_sync_incremental_cy.py
+
 node --check cloudflare/worker.js
 ```

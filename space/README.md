@@ -9,13 +9,8 @@ pinned: false
 license: cc-by-4.0
 datasets:
 - stevevaius/KKTC_Meclis_Tutanak
-short_description: 1960–2026 KKTC Meclisi konuşmacı bazlı tutanak arama (1,27M söz)
+short_description: LEGACY Docker prototype (live app is in space_static/)
 ---
 
-# KKTC Cumhuriyet Meclisi Tutanak Arama (1960–2026)
-
-[`stevevaius/KKTC_Meclis_Tutanak`](https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak) veri seti üzerinde çalışan **konuşmacı bazlı** ve **tam metin** arama uygulaması.
-
-* **1.272.408** konuşma bloğu · **3.694** oturumlu tutanak belgesi · **9.499** konuşmacı
-* Kapsam: Kıbrıs Cumhuriyeti (1960), Türk Cemaat Meclisi (1963), KTY, KTFD, Kurucu Meclisler ve KKTC Cumhuriyet Meclisi Dönem 1–10
-* Özellikler: Konuşmacı profili, yıllık konuşma zaman çizelgesi, oturum içi bağlam okuyucu (önceki/sonraki sözler), kaynak belge bağlantısı ve CSV dışa aktarımı.
+> **LEGACY / ARŞİV NOTU:** Bu `space/` klasörü eski Docker prototipidir ve **canlıda kullanılmamaktadır**.
+> Canlı Hugging Face Static Space ve `https://kktcmeclisarsivi.org` uygulaması tamamen [`space_static/`](../space_static/) (sunucusuz DuckDB-WASM + Cloudflare Worker `cloudflare/worker.js`) üzerinden çalışır. Proje mimarisi için [`AGENTS.md`](../AGENTS.md) dosyasına bakın.

@@ -239,9 +239,28 @@ async function resolveSeoMeta(pathname) {
             description,
             url: canonical,
             isPartOf: `${SITE_ORIGIN}/#dataset`,
+            creator: {
+              "@type": "Organization",
+              name: "Kıbrıs Meclis Tutanakları Açık Veri Arşivi",
+              url: `${SITE_ORIGIN}/`,
+            },
+            publisher: {
+              "@type": "Organization",
+              name: isKc ? "Kıbrıs Cumhuriyeti Temsilciler Meclisi" : "KKTC Cumhuriyet Meclisi",
+              url: isKc ? "https://www.parliament.cy/" : "https://cm.gov.ct.tr/",
+            },
             license: "https://creativecommons.org/licenses/by/4.0/",
+            isAccessibleForFree: true,
+            spatialCoverage: { "@type": "Place", name: "Cyprus" },
             temporalCoverage: tm.min_date && tm.max_date ? `${tm.min_date}/${tm.max_date}` : tm.years,
             inLanguage: isKc ? ["tr", "el"] : ["tr"],
+            distribution: [
+              {
+                "@type": "DataDownload",
+                encodingFormat: "application/vnd.apache.parquet",
+                contentUrl: `https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak/resolve/main/terms_cache/${tm.id.replace(/:/g, "_")}.parquet`,
+              },
+            ],
           },
           breadcrumbLd([
             { name: "Ana Sayfa", url: `${SITE_ORIGIN}/` },
