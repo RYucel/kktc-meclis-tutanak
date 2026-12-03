@@ -990,11 +990,11 @@
       </div>
       <div class="field">
         <label for="from_year">Baş. Yılı</label>
-        <input id="from_year" type="number" min="1960" max="2026" placeholder="1960">
+        <input id="from_year" type="number" min="1960" max="2031" placeholder="1960">
       </div>
       <div class="field">
         <label for="to_year">Bitiş Yılı</label>
-        <input id="to_year" type="number" min="1960" max="2026" placeholder="2026">
+        <input id="to_year" type="number" min="1960" max="2031" placeholder="2026">
       </div>
       <div class="field">
         <label for="role">Rol</label>
@@ -1095,11 +1095,11 @@
         </div>
         <div class="field">
           <label for="cmp-from">Baş. Yılı</label>
-          <input id="cmp-from" type="number" min="1960" max="2026" placeholder="1960">
+          <input id="cmp-from" type="number" min="1960" max="2031" placeholder="1960">
         </div>
         <div class="field">
           <label for="cmp-to">Bitiş Yılı</label>
-          <input id="cmp-to" type="number" min="1960" max="2026" placeholder="2026">
+          <input id="cmp-to" type="number" min="1960" max="2031" placeholder="2026">
         </div>
         <div>
           <button type="submit" class="btn-primary" id="cmp-submit">Karşılaştır</button>
@@ -1210,7 +1210,8 @@ const CY_PARLIAMENT_PERIODS = [
   { id: 'KC:9', donem: 9, label: 'Θ΄ Dönem (2006–2011)', years: '2006–2011', priority: true, liveNote: '2006–2011 Hristofyas–Talat müzakere süreci tam yasama dönemi (195 birleşim) yayında', note: 'Hristofyas–Talat müzakere süreci tam yasama dönemi.' },
   { id: 'KC:10', donem: 10, label: 'Ι΄ Dönem (2011–2016)', years: '2011–2016', priority: true, liveNote: '2011–2016 bankacılık krizi & müzakereler tam yasama dönemi (224 birleşim) yayında', note: 'Ekonomik kriz ve 2011–16 müzakereleri tam yasama dönemi.' },
   { id: 'KC:11', donem: 11, label: 'ΙΑ΄ Dönem (2016–2021)', years: '2016–2021', priority: true, liveNote: '2016–2021 Crans-Montana & pandemi tam yasama dönemi (176 birleşim) yayında', note: 'Crans-Montana Kıbrıs Konferansı & pandemi tam yasama dönemi.' },
-  { id: 'KC:12', donem: 12, label: 'ΙΒ΄ Dönem (2021–2026)', years: '2021–2026', priority: true, liveNote: '2021–2026 güncel Temsilciler Meclisi tam yasama dönemi (185 birleşim) yayında', note: 'Güncel Temsilciler Meclisi dönemi.' },
+  { id: 'KC:12', donem: 12, label: 'ΙΒ΄ Dönem (2021–2026)', years: '2021–2026', priority: true, liveNote: '2021–2026 Temsilciler Meclisi tam yasama dönemi (185 birleşim) yayında', note: '2021–2026 Temsilciler Meclisi dönemi.' },
+  { id: 'KC:13', donem: 13, label: 'ΙΓ΄ Dönem (2026–2031)', years: '2026–2031', priority: true, liveNote: '2026–2031 güncel Temsilciler Meclisi dönemi (otomatik senkronize) yayında', note: 'Güncel 13. Temsilciler Meclisi dönemi.' },
 ];
 
 const $ = id => document.getElementById(id);

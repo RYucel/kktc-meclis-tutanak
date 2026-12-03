@@ -557,7 +557,8 @@ _TOC_RE = re.compile(r"^\s*ΠΕΡΙΕΧΟΜΕΝΑ\s*$")
 
 def harvest_attendance_names(pages: list[str]) -> list[str]:
     """Extract raw Greek 'Surname FirstName' pairs from the post-sitting attendance roll."""
-    tail = "\n".join(pages[max(0, len(pages) - 8) :])
+    tail_win = max(12, min(45, len(pages) // 5 + 8))
+    tail = "\n".join(pages[max(0, len(pages) - tail_win) :])
     m_end = _END_SITTING_RE.search(tail)
     if not m_end:
         return []
@@ -683,6 +684,14 @@ class PeriodSpeakerResolver:
                 "ΧΑΡΑΛΑΜΠΙΔΟΥ ΕΙΡΗΝΗ", "ΕΡΩΤΟΚΡΙΤΟΥ ΧΡΙΣΤΙΑΝΑ", "ΓΕΩΡΓΙΑΔΗΣ ΧΑΡΗΣ", "ΤΟΡΝΑΡΙΤΗΣ ΝΙΚΟΣ",
                 "ΔΙΠΛΑΡΟΣ ΕΥΘΥΜΙΟΣ", "ΤΣΙΡΙΔΟΥ ΦΩΤΕΙΝΗ", "ΤΡΥΦΩΝΙΔΗΣ ΑΛΕΚΟΣ",
             ])
+        elif donem == 13:
+            seed_pairs.extend([
+                "ΔΗΜΗΤΡΙΟΥ ΑΝΝΙΤΑ", "ΣΤΕΦΑΝΟΥ ΣΤΕΦΑΝΟΣ", "ΠΑΠΑΔΟΠΟΥΛΟΣ ΝΙΚΟΛΑΣ", "ΧΡΙΣΤΟΥ ΧΡΙΣΤΟΣ",
+                "ΚΑΡΟΓΙΑΝ ΜΑΡΙΟΣ", "ΔΑΜΙΑΝΟΥ ΑΡΙΣΤΟΣ", "ΛΟΥΚΑΪΔΗΣ ΓΙΩΡΓΟΣ", "ΧΑΡΑΛΑΜΠΙΔΟΥ ΕΙΡΗΝΗ",
+                "ΕΡΩΤΟΚΡΙΤΟΥ ΧΡΙΣΤΙΑΝΑ", "ΓΕΩΡΓΙΑΔΗΣ ΧΑΡΗΣ", "ΤΟΡΝΑΡΙΤΗΣ ΝΙΚΟΣ", "ΔΙΠΛΑΡΟΣ ΕΥΘΥΜΙΟΣ",
+                "ΤΣΙΡΙΔΟΥ ΦΩΤΕΙΝΗ", "ΤΡΥΦΩΝΙΔΗΣ ΑΛΕΚΟΣ", "ΑΤΤΑΛΙΔΟΥ ΑΛΕΞΑΝΔΡΑ", "ΟΡΦΑΝΙΔΟΥ ΣΑΒΙΑ",
+                "ΑΛΑΜΠΡΙΤΗΣ ΠΡΟΔΡΟΜΟΣ", "ΠΑΠΑΔΟΥΡΗΣ ΣΤΑΥΡΟΣ", "ΚΟΥΛΙΑΣ ΖΑΧΑΡΙΑΣ",
+            ])
 
         seen_canon: set[str] = set()
         for pair in seed_pairs:
@@ -729,6 +738,8 @@ class PeriodSpeakerResolver:
             # Dimitris Silluris resigned Oct 15, 2020; Adamos Adamu elected Speaker Oct 23, 2020
             return "Dimitris Silluris" if iso_date <= "2020-10-15" else "Adamos Adamu"
         if self.donem == 12:
+            return "Annita Dimitriu"
+        if self.donem == 13:
             return "Annita Dimitriu"
         return "Meclis Başkanı"
 
@@ -872,6 +883,8 @@ def classify_speaker_line(
         if paren_person:
             nm, _ = resolver.resolve_person_token(paren_person)
             return nm, "baskan", "Meclis Başkanı", "chair_named", True, nm
+        if resolver.donem >= 13 and active_chair:
+            return active_chair, "baskan", "Meclis Başkanı", "chair_carried", False, active_chair
         pres = resolver.default_president(iso_date)
         return pres, "baskan", "Meclis Başkanı", "chair_default", False, pres
 
@@ -934,6 +947,7 @@ def parse_sitting(
     dslug = f"KC_D{donem}_{iso_date.replace('-', '')}_{seq_in_day:02d}"
 
     # Flatten `(page_no, line)` stopping cleanly at `(Ώρα λήξεως / λήξης ...)` or `ΠΕΡΙΕΧΟΜΕΝΑ`
+    tail_win = max(12, min(45, len(pages) // 5 + 8))
     flat: list[tuple[int, str]] = []
     ended = False
     for p_idx, ptxt in enumerate(pages, start=1):
@@ -941,10 +955,10 @@ def parse_sitting(
             break
         for raw_ln in ptxt.splitlines():
             s = raw_ln.rstrip()
-            if _TOC_RE.match(s) and p_idx > max(1, len(pages) - 6):
+            if _TOC_RE.match(s) and p_idx > max(1, len(pages) - tail_win):
                 ended = True
                 break
-            if _END_SITTING_RE.search(s) and p_idx >= max(1, len(pages) - 8):
+            if _END_SITTING_RE.search(s) and p_idx >= max(1, len(pages) - tail_win):
                 flat.append((p_idx, s))
                 ended = True
                 break
@@ -1116,7 +1130,8 @@ _PARTY_HEADER_MAP = {
 
 def harvest_attendance_with_parties(pages: list[str]) -> list[tuple[str, str]]:
     """Extract `(CLEAN_EL_PAIR, party_tr)` from post-sitting attendance rolls (party-grouped in modern terms)."""
-    tail = normalize_greek_pdf_text("\n".join(pages[max(0, len(pages) - 8) :]))
+    tail_win = max(12, min(45, len(pages) // 5 + 8))
+    tail = normalize_greek_pdf_text("\n".join(pages[max(0, len(pages) - tail_win) :]))
     m_end = _END_SITTING_RE.search(tail)
     if not m_end:
         return []

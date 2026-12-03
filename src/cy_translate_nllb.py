@@ -141,31 +141,25 @@ def ensure_cuda_dlls() -> None:
             os.add_dll_directory(resolved)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--speeches", default="data/cy_modern_build/speeches.jsonl")
-    ap.add_argument("--cache", default="data/cy_translations/cache.jsonl")
-    ap.add_argument("--write-cache", default="data/cy_translations/cache_nllb.jsonl")
-    ap.add_argument("--model-dir", default=".tmp/models/nllb-1.3B-fp16")
-    ap.add_argument("--priority-first", action="store_true")
-    ap.add_argument("--skip-first", type=int, default=800, help="Leave top N priority chunks to NIM LLM first, then finish them at end")
-    ap.add_argument("--macro-chunks", type=int, default=250, help="Chunks translated per GPU batch flush")
-    ap.add_argument("--max-tokens-batch", type=int, default=6144)
-    ap.add_argument("--beam-size", type=int, default=1)
-    ap.add_argument("--limit-chunks", type=int, default=0)
-    args = ap.parse_args()
-
+def translate_speeches_with_nllb(
+    speeches: list[dict],
+    cache_path: Path = Path("data/cy_translations/cache.jsonl"),
+    write_cache_path: Path = Path("data/cy_translations/cache_nllb.jsonl"),
+    model_dir: Path = Path(".tmp/models/nllb-1.3B-fp16"),
+    beam_size: int = 2,
+    max_tokens_batch: int = 6144,
+    macro_chunks: int = 250,
+    priority_first: bool = False,
+    skip_first: int = 0,
+    limit_chunks: int = 0,
+    refresh_cache: bool = False,
+) -> tuple[dict[str, str], int]:
+    """Translate any uncached Greek speech chunks via local CTranslate2 NLLB-200 FP16 (or CPU int8 fallback)."""
     ensure_cuda_dlls()
-    import ctranslate2
-    import sentencepiece as spm
-
-    cache_path = Path(args.cache)
-    write_path = Path(args.write_cache)
-    write_path.parent.mkdir(parents=True, exist_ok=True)
     cache = load_cache(cache_path)
 
-    raw_speeches = [json.loads(ln) for ln in Path(args.speeches).read_text(encoding="utf-8").splitlines() if ln.strip()]
-    if args.priority_first:
+    work_speeches = list(speeches)
+    if priority_first:
         def _prio_key(rec: dict) -> int:
             role = rec.get("speaker_role") or ""
             txt = rec.get("text") or ""
@@ -181,10 +175,10 @@ def main() -> None:
             if role in ("baskan", "gecici_baskan", "katip"):
                 return 4
             return 5
-        raw_speeches.sort(key=_prio_key)
+        work_speeches.sort(key=_prio_key)
 
     needed: dict[str, str] = {}
-    for s in raw_speeches:
+    for s in work_speeches:
         txt = s.get("text") or ""
         if not has_greek(txt):
             continue
@@ -196,25 +190,32 @@ def main() -> None:
                 needed[h] = ch
 
     items = list(needed.items())
-    if args.skip_first and len(items) > args.skip_first:
-        # Process [skip_first:] first so we don't duplicate NIM's active head, then wrap around to [:skip_first]
-        items = items[args.skip_first :] + items[: args.skip_first]
-    if args.limit_chunks:
-        items = items[: args.limit_chunks]
+    if skip_first and len(items) > skip_first:
+        items = items[skip_first:] + items[:skip_first]
+    if limit_chunks:
+        items = items[:limit_chunks]
 
+    if not items:
+        return cache, 0
+
+    import ctranslate2
+    import sentencepiece as spm
+
+    has_cuda = ctranslate2.get_cuda_device_count() > 0
+    device = "cuda" if has_cuda else "cpu"
+    compute_type = "float16" if has_cuda else "int8"
     print(
-        f"[NLLB-CUDA] Cached={len(cache):,}, todo={len(items):,} unique chunks "
-        f"(model={args.model_dir}, max_tokens_batch={args.max_tokens_batch}, beam={args.beam_size})",
+        f"[NLLB-{device.upper()}] Cached={len(cache):,}, todo={len(items):,} unique chunks "
+        f"(model={model_dir}, compute={compute_type}, max_tokens_batch={max_tokens_batch}, beam={beam_size})",
         flush=True,
     )
-    if not items:
-        return
 
-    sp_proc = spm.SentencePieceProcessor(str(Path(args.model_dir) / "sentencepiece.bpe.model"))
+    write_cache_path.parent.mkdir(parents=True, exist_ok=True)
+    sp_proc = spm.SentencePieceProcessor(str(Path(model_dir) / "sentencepiece.bpe.model"))
     translator = ctranslate2.Translator(
-        str(args.model_dir),
-        device="cuda",
-        compute_type="float16",
+        str(model_dir),
+        device=device,
+        compute_type=compute_type,
         inter_threads=1,
     )
 
@@ -222,18 +223,17 @@ def main() -> None:
     done_chunks = 0
     skipped_live = 0
 
-    for start in range(0, len(items), args.macro_chunks):
-        # Refresh primary NIM cache periodically so we skip anything NIM translated meanwhile
-        if start > 0 and (start // args.macro_chunks) % 4 == 0:
+    for start in range(0, len(items), macro_chunks):
+        if refresh_cache and start > 0 and (start // macro_chunks) % 4 == 0:
             cache = load_cache(cache_path)
 
-        macro = [(h, ch) for h, ch in items[start : start + args.macro_chunks] if h not in cache]
-        skipped_live += (len(items[start : start + args.macro_chunks]) - len(macro))
+        macro = [(h, ch) for h, ch in items[start : start + macro_chunks] if h not in cache]
+        skipped_live += len(items[start : start + macro_chunks]) - len(macro)
         if not macro:
             continue
 
         flat_toks: list[list[str]] = []
-        flat_meta: list[tuple[int, int, bool, str]] = []  # (chunk_idx_in_macro, para_idx, is_greek, raw_sent)
+        flat_meta: list[tuple[int, int, bool, str]] = []
 
         for c_i, (_h, ch) in enumerate(macro):
             pieces = split_chunk_to_sentences(ch)
@@ -254,8 +254,8 @@ def main() -> None:
             res = translator.translate_batch(
                 flat_toks,
                 target_prefix=[["tur_Latn"]] * len(flat_toks),
-                beam_size=args.beam_size,
-                max_batch_size=args.max_tokens_batch,
+                beam_size=beam_size,
+                max_batch_size=max_tokens_batch,
                 batch_type="tokens",
                 repetition_penalty=1.15,
                 no_repeat_ngram_size=4,
@@ -272,7 +272,7 @@ def main() -> None:
             per_chunk_pieces[c_i].append((p_i, txt_out))
 
         written_now = 0
-        with write_path.open("a", encoding="utf-8") as fh:
+        with write_cache_path.open("a", encoding="utf-8") as fh:
             for c_i, (h, src_ch) in enumerate(macro):
                 tr_full = reassemble_paragraphs(per_chunk_pieces[c_i])
                 if tr_full and is_valid_turkish_translation(src_ch, tr_full):
@@ -282,7 +282,7 @@ def main() -> None:
         done_chunks += written_now
         dt = max(time.perf_counter() - t0, 0.1)
         rate = done_chunks / dt
-        rem = max(0, len(items) - (start + len(items[start : start + args.macro_chunks])))
+        rem = max(0, len(items) - (start + len(items[start : start + macro_chunks])))
         eta_m = (rem / max(rate, 0.01)) / 60.0
         print(
             f"  [NLLB {done_chunks + skipped_live:,}/{len(items):,}] +{written_now} cached "
@@ -291,9 +291,40 @@ def main() -> None:
         )
 
     print(
-        f"[NLLB-CUDA] COMPLETE: +{done_chunks:,} chunks written (skipped {skipped_live:,} already cached by NIM) "
+        f"[NLLB-{device.upper()}] COMPLETE: +{done_chunks:,} chunks written (skipped {skipped_live:,} already cached) "
         f"in {(time.perf_counter() - t0)/60:.1f}m!",
         flush=True,
+    )
+    return cache, done_chunks
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--speeches", default="data/cy_modern_build/speeches.jsonl")
+    ap.add_argument("--cache", default="data/cy_translations/cache.jsonl")
+    ap.add_argument("--write-cache", default="data/cy_translations/cache_nllb.jsonl")
+    ap.add_argument("--model-dir", default=".tmp/models/nllb-1.3B-fp16")
+    ap.add_argument("--priority-first", action="store_true")
+    ap.add_argument("--skip-first", type=int, default=800, help="Leave top N priority chunks to NIM LLM first, then finish them at end")
+    ap.add_argument("--macro-chunks", type=int, default=250, help="Chunks translated per GPU batch flush")
+    ap.add_argument("--max-tokens-batch", type=int, default=6144)
+    ap.add_argument("--beam-size", type=int, default=1)
+    ap.add_argument("--limit-chunks", type=int, default=0)
+    args = ap.parse_args()
+
+    raw_speeches = [json.loads(ln) for ln in Path(args.speeches).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    translate_speeches_with_nllb(
+        raw_speeches,
+        cache_path=Path(args.cache),
+        write_cache_path=Path(args.write_cache),
+        model_dir=Path(args.model_dir),
+        beam_size=args.beam_size,
+        max_tokens_batch=args.max_tokens_batch,
+        macro_chunks=args.macro_chunks,
+        priority_first=args.priority_first,
+        skip_first=args.skip_first,
+        limit_chunks=args.limit_chunks,
+        refresh_cache=True,
     )
 
 

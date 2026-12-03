@@ -109,6 +109,7 @@ TERM_CATALOG = [
     ("KTY", 2, "KTY 2. Dönem", "1970–1975", "Kıbrıs Türk Yönetimi"),
     ("KTY", 1, "KTY 1. Dönem", "1967–1970", "Kıbrıs Türk Yönetimi"),
     ("TCM", None, "Türk Cemaat Meclisi", "1963", "1960–1963 Tarihsel Meclisler"),
+    ("KC", 13, "Kıbrıs Cumhuriyeti · ΙΓ΄ Dönem", "2026–2031", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 12, "Kıbrıs Cumhuriyeti · ΙΒ΄ Dönem", "2021–2026", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 11, "Kıbrıs Cumhuriyeti · ΙΑ΄ Dönem", "2016–2021", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
     ("KC", 10, "Kıbrıs Cumhuriyeti · Ι΄ Dönem", "2011–2016", "Kıbrıs Cumhuriyeti Temsilciler Meclisi"),
@@ -261,10 +262,32 @@ def build_terms_index(
             return "Bakan, milletvekili değil"
         return "Resmi üye listesinde yok"
 
+    known_keys = {(m, d) for m, d, *_ in TERM_CATALOG}
+    extra_entries = []
+    for (m, d), (dcnt, _tcnt, mn, mx) in sorted(term_totals.items(), key=lambda kv: (kv[0][0], -(kv[0][1] or 0))):
+        if (m, d) in known_keys or dcnt == 0:
+            continue
+        yrs = f"{mn[:4]}–{mx[:4]}" if (mn and mx) else (mn[:4] if mn else "")
+        if m == "KC":
+            lbl = f"Kıbrıs Cumhuriyeti · {d}. Dönem" if d is not None else "Kıbrıs Cumhuriyeti"
+            grp = "Kıbrıs Cumhuriyeti Temsilciler Meclisi"
+        else:
+            lbl = f"{m} {d}. Dönem" if d is not None else m
+            grp = "KKTC Cumhuriyet Meclisi" if m == "KKTC" else m
+        extra_entries.append((m, d, lbl, yrs, grp))
+
+    extended_catalog = [e for e in extra_entries if e[0] != "KC"] + [
+        e for e in TERM_CATALOG if e[0] != "KC"
+    ] + [e for e in extra_entries if e[0] == "KC"] + [
+        e for e in TERM_CATALOG if e[0] == "KC"
+    ]
+
     terms_out = []
-    for meclis, donem, label, years, group_label in TERM_CATALOG:
+    for meclis, donem, label, years, group_label in extended_catalog:
         key_tuple = (meclis, donem)
         docs_cnt, turns_cnt, min_d, max_d = term_totals.get(key_tuple, (0, 0, None, None))
+        if docs_cnt == 0 and ((meclis == "KC" and (donem or 0) >= 13) or (meclis == "KKTC" and (donem or 0) >= 11)):
+            continue
         term_id = f"{meclis}:{donem}" if donem is not None else meclis
         term_spks = per_term_rows.get(key_tuple, [])
         off_entry = official_rosters.get(term_id)
@@ -531,9 +554,16 @@ def export_term_shards(
     only_terms: set[tuple[str, int | None]] | None = None,
 ):
     out_dir.mkdir(parents=True, exist_ok=True)
-    for meclis, donem, _, _, _ in TERM_CATALOG:
-        if only_terms is not None and (meclis, donem) not in only_terms:
-            continue
+    if only_terms is not None:
+        targets = sorted(only_terms, key=lambda kv: (kv[0], kv[1] or 0))
+    else:
+        targets = [(m, d) for m, d, *_ in TERM_CATALOG]
+        known = set(targets)
+        for m, d in con.execute(f"SELECT DISTINCT meclis, donem FROM read_parquet('{sp_path}')").fetchall():
+            if (m, d) not in known:
+                targets.append((m, d))
+                known.add((m, d))
+    for meclis, donem in targets:
         fname = term_shard_filename(meclis, donem)
         out_p = (out_dir / fname).as_posix()
         where = f"meclis = '{meclis}' AND donem = {donem}" if donem is not None else f"meclis = '{meclis}' AND donem IS NULL"

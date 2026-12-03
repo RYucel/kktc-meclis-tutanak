@@ -1,11 +1,11 @@
-"""Stateless incremental sync for KKTC Meclisi minutes (designed for GitHub Actions & local cron).
+"""Stateless bicommunal incremental sync for KKTC Meclisi + Cyprus Parliament (parliament.cy) minutes.
 
-1. Crawls live SharePoint archive (evrakcm.gov.ct.tr) for all folders/files.
-2. Reads existing doc_ids directly from Hugging Face Hub Parquet via DuckDB HTTP range (~50 KB).
+1. Crawls live KKTC archives (evrakcm.gov.ct.tr + cm.gov.ct.tr/Tutanaklar) and parliament.cy current term.
+2. Reads existing doc_ids & KC sitting keys/URLs directly from Hugging Face Hub Parquet.
 3. If no new files exist -> exits in ~15 seconds without downloading large files or committing.
-4. If new files exist -> downloads ONLY new files, extracts text (pure Python DOCX/OLE2/PyMuPDF,
-   zero MS Word / LibreOffice dependency), parses & canonicalizes speakers, merges into sorted
-   Parquet files, regenerates README.md + speakers_index.json, and pushes to HF Dataset & Space.
+4. If new files exist -> downloads ONLY new files, parses speakers (and translates new Greek KC
+   turns locally via NLLB-200 FP16 + quality gate), merges into sorted Parquet files,
+   regenerates README.md + all 4 Space JSON indices + touched terms_cache shards, and pushes to HF Hub.
 """
 
 import argparse
@@ -29,6 +29,9 @@ from bs4 import BeautifulSoup
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
+
+# Avoid XetHub CAS hangs on Windows when syncing large Parquet files
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 from huggingface_hub import HfApi, hf_hub_download
 
 # Ensure sibling imports work when invoked as `python src/sync_incremental.py`
@@ -38,6 +41,17 @@ if str(SRC_DIR) not in sys.path:
 
 from analyze_topics import build_speaker_topics, build_topics_index
 from crawl_manifest import ROOT_REL, crawl_subtree, list_folder_all_pages
+from cy_modern import (
+    PeriodSpeakerResolver,
+    extract_header_meta,
+    extract_sitting_pages,
+    harvest_attendance_with_parties,
+    parse_sitting,
+    parse_toc_date,
+)
+from cy_parse import strip_accents
+from cy_translate import has_greek, lookup_translation
+from cy_translate_nllb import translate_speeches_with_nllb
 from extract_text import clean_word_text, detect_magic, extract_docx, extract_pdf
 from ole_doc_fallback import extract_ole_doc_text
 from optimize_for_wasm import EXTRA_SEARCH_ALIASES, build_terms_index, export_term_shards
@@ -209,21 +223,344 @@ def crawl_live_manifest() -> list[dict]:
     return all_records
 
 
-def fetch_existing_doc_ids(dataset_repo: str) -> set[str]:
-    """Read ONLY the doc_id column via HTTP Range request (~50 KB) using DuckDB."""
+def _hf_download_with_retry(repo_id: str, filename: str, repo_type: str = "dataset", retries: int = 3) -> str:
+    last_err = None
+    for attempt in range(retries):
+        try:
+            return hf_hub_download(repo_id=repo_id, filename=filename, repo_type=repo_type)
+        except Exception as e:
+            last_err = e
+            msg = str(e).lower()
+            if "xet" in msg or "cas" in msg:
+                os.environ["HF_HUB_DISABLE_XET"] = "1"
+                try:
+                    from huggingface_hub import constants as _hf_const
+                    _hf_const.HF_HUB_DISABLE_XET = True
+                except Exception:
+                    pass
+            time.sleep(2.0 * (attempt + 1))
+    raise RuntimeError(f"hf_hub_download failed for {repo_id}/{filename}: {last_err}")
+
+
+def _norm_cy_url(url: str | None) -> str:
+    if not url:
+        return ""
+    base = url.split("#", 1)[0].strip()
+    return urllib.parse.unquote(base).rstrip("/")
+
+
+CY_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+CY_CURRENT_TERM_URL = (
+    "https://www.parliament.cy/el/"
+    + urllib.parse.quote(
+        "αρχείο/πρακτικά-συνεδριάσεων-ολομέλειας8529/"
+        "πρακτικά-συνεδριάσεων-ολομέλειας-τρέχουσας-βουλευτικής-περιόδου",
+        safe="/:",
+    )
+)
+_CY_SKIP_PDF_TOKENS = ("ΚΑΝΟΝΙΣΜΟΣ", "KΑΝΟΝΙΣΜΟΣ", "ΕΚΛΟΓΗΣ")
+_CY_LATIN_TO_EL = str.maketrans(
+    {"A": "Α", "B": "Β", "E": "Ε", "Z": "Ζ", "H": "Η", "I": "Ι", "K": "Κ", "M": "Μ", "N": "Ν", "O": "Ο", "P": "Ρ", "T": "Τ", "X": "Χ"}
+)
+_CY_NUMERALS = {
+    "Α": 1, "Β": 2, "Γ": 3, "Δ": 4, "Ε": 5, "ΣΤ": 6, "Ζ": 7, "Η": 8,
+    "Θ": 9, "Ι": 10, "ΙΑ": 11, "ΙΒ": 12, "ΙΓ": 13, "ΙΔ": 14, "ΙΕ": 15,
+}
+_CY_SYNODOS = {"Α": 1, "Β": 2, "Γ": 3, "Δ": 4, "Ε": 5, "ΣΤ": 6}
+
+
+def _to_el_upper(s: str) -> str:
+    return strip_accents(s).upper().translate(_CY_LATIN_TO_EL)
+
+
+def parse_cy_period_label(label: str, url_unquoted: str = "") -> dict:
+    """Parse `(donem, yasama_yili, birlesim, iso_date)` from a parliament.cy link label/filename."""
+    lbl_clean = label.strip()
+    stem = Path(url_unquoted).stem if url_unquoted else ""
+    iso_date = parse_toc_date(lbl_clean) or parse_toc_date(stem)
+
+    donem = None
+    yy = None
+    birlesim = None
+
+    for candidate in (lbl_clean, stem):
+        up = _to_el_upper(candidate)
+        # Compact sitting prefix e.g. "ΙΓΑ 1", "ΙΓΑ02-24.9.2026", "ΙΓΑ΄3 ημ."
+        compact = re.sub(r"[΄'’]", "", up)
+        m_cmp = re.match(r"^(Ι[ΑΒΓΔΕ]|ΣΤ|[ΑΒΓΔΕΖΗΘΙ])(ΣΤ|[ΑΒΓΔΕ])?(?=\s|[0-9_-]|$)", compact)
+        if m_cmp:
+            donem = donem or _CY_NUMERALS.get(m_cmp.group(1))
+            if yy is None and m_cmp.group(2):
+                yy = _CY_SYNODOS.get(m_cmp.group(2))
+            rest = compact[m_cmp.end() :]
+            # Remove dates before extracting sitting number
+            rest_nodate = re.sub(r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}", " ", rest)
+            m_b = re.search(r"\b0*(\d{1,3})\b", rest_nodate)
+            if m_b and birlesim is None:
+                birlesim = int(m_b.group(1))
+
+        if donem is None:
+            m_per = re.search(r"\b(Ι[ΑΒΓΔΕ]|ΣΤ|[ΑΒΓΔΕΖΗΘΙ])\s*ΒΟΥΛΕΥΤΙΚ", compact)
+            if m_per:
+                donem = _CY_NUMERALS.get(m_per.group(1))
+        if yy is None:
+            m_syn = re.search(r"ΣΥΝΟΔΟΣ\s+(ΣΤ|[ΑΒΓΔΕ])\b", compact)
+            if m_syn:
+                yy = _CY_SYNODOS.get(m_syn.group(1))
+            elif "ΕΚΤΑΚΤ" in compact:
+                yy = 6
+
+    return {
+        "donem": donem,
+        "yasama_yili": yy,
+        "birlesim": birlesim,
+        "iso_date": iso_date,
+    }
+
+
+def extract_cy_links_from_html(html: str, base_url: str = CY_CURRENT_TERM_URL) -> tuple[list[dict], list[str]]:
+    """Extract plenary sitting PDF records and depth-1 child subpage URLs from a parliament.cy page."""
+    soup = BeautifulSoup(html, "html.parser")
+    pdfs: list[dict] = []
+    seen_pdf_urls: set[str] = set()
+    child_pages: list[str] = []
+    seen_child: set[str] = set()
+    base_unq = urllib.parse.unquote(base_url).rstrip("/")
+
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if not href or href.startswith("#"):
+            continue
+        abs_raw = urllib.parse.urljoin(base_url, href)
+        parts = urllib.parse.urlsplit(abs_raw)
+        encoded_path = urllib.parse.quote(urllib.parse.unquote(parts.path), safe="/:")
+        abs_url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, encoded_path, parts.query, ""))
+        unq = _norm_cy_url(abs_url)
+        label = a.get_text(" ", strip=True)
+
+        if "/images/media/redirectfile/" in unq and ".pdf" in unq.lower():
+            if any(tok in _to_el_upper(unq) or tok in _to_el_upper(label) for tok in _CY_SKIP_PDF_TOKENS):
+                continue
+            if unq in seen_pdf_urls:
+                continue
+            seen_pdf_urls.add(unq)
+            meta = parse_cy_period_label(label, unq)
+            pdfs.append(
+                {
+                    "title": label,
+                    "url": abs_url,
+                    "norm_url": unq,
+                    "file": Path(unq).name,
+                    **meta,
+                }
+            )
+        elif (
+            parts.netloc.endswith("parliament.cy")
+            and "πρακτικά-συνεδριάσεων-ολομέλειας-τρέχουσας-βουλευτικής-περιόδου/" in unq
+            and len(unq) > len(base_unq) + 1
+            and ".pdf" not in unq.lower()
+            and unq not in seen_child
+        ):
+            seen_child.add(unq)
+            child_pages.append(abs_url)
+
+    return pdfs, child_pages
+
+
+def _fetch_cy_html(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": CY_UA})
+    return urllib.request.urlopen(req, timeout=25, context=SSL_CTX).read().decode("utf-8", errors="replace")
+
+
+def crawl_parliament_cy_current() -> list[dict]:
+    """Crawl current-term plenary sitting PDFs from parliament.cy (including depth-1 session subfolders)."""
+    html = _fetch_cy_html(CY_CURRENT_TERM_URL)
+    pdfs, child_pages = extract_cy_links_from_html(html, CY_CURRENT_TERM_URL)
+    seen_urls = {r["norm_url"] for r in pdfs}
+    for sub_url in child_pages[:20]:
+        try:
+            sub_html = _fetch_cy_html(sub_url)
+            sub_pdfs, _ = extract_cy_links_from_html(sub_html, sub_url)
+            for r in sub_pdfs:
+                if r["norm_url"] not in seen_urls:
+                    seen_urls.add(r["norm_url"])
+                    pdfs.append(r)
+        except Exception as e:
+            print(f"      [WARN] parliament.cy child page skipped ({sub_url}): {e}")
+    return pdfs
+
+
+def ingest_new_cy_sittings(
+    new_cy_recs: list[dict],
+    raw_dir: Path,
+    model_dir: Path,
+    cache_path: Path = Path("data/cy_translations/cache.jsonl"),
+    write_cache_path: Path = Path("data/cy_translations/cache_nllb.jsonl"),
+) -> tuple[list[dict], list[dict]]:
+    """Download, extract, resolve MPs, parse, and NLLB-translate newly published parliament.cy PDFs."""
+    if not new_cy_recs:
+        return [], []
+    if not (model_dir / "model.bin").exists():
+        print(f"      [WARN] NLLB model not found at {model_dir}; skipping {len(new_cy_recs)} new KC sitting(s) to avoid untranslated Greek.")
+        return [], []
+
+    kc_dir = raw_dir / "kc"
+    kc_dir.mkdir(parents=True, exist_ok=True)
+    extracted: list[tuple[dict, list[str], str, int, int | None, int | None, str, int]] = []
+    harvested_by_donem: dict[int, list[str]] = defaultdict(list)
+    day_seq: dict[tuple[int, str], int] = defaultdict(int)
+
+    for idx, rec in enumerate(new_cy_recs, start=1):
+        fname = f"kc_{idx:03d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', rec['file'])[-80:]}"
+        fpath, _sha, _sz = download_temp_file(
+            {
+                "local_rel_path": f"kc/{fname}",
+                "download_url": rec["url"],
+                "_headers": {"User-Agent": CY_UA},
+            },
+            raw_dir,
+        )
+        with fpath.open("rb") as fh:
+            if fh.read(5) != b"%PDF-":
+                raise ValueError(f"Non-PDF response for {rec['url']}")
+        pages, tsrc = extract_sitting_pages(fpath)
+        if tsrc == "pdf_empty" or sum(len(p.strip()) for p in pages) < 100:
+            print(f"      [WARN] Empty/scanned KC PDF skipped (needs OCR): {rec['file']}")
+            continue
+
+        page0 = pages[0] if pages else ""
+        hdr_head = "\n".join(page0.splitlines()[:25])
+        hdr_meta = parse_cy_period_label(hdr_head, rec["file"])
+        yy_hdr, birl_hdr = extract_header_meta(page0, rec["file"])
+
+        donem = rec.get("donem") or hdr_meta.get("donem")
+        if donem is None:
+            raise ValueError(f"Could not determine KC donem for {rec['file']} ({rec['title']})")
+        iso_date = rec.get("iso_date") or parse_toc_date(hdr_head)
+        if not iso_date:
+            raise ValueError(f"Could not determine sitting date for {rec['file']} ({rec['title']})")
+        yy = rec.get("yasama_yili") or hdr_meta.get("yasama_yili") or yy_hdr
+        birlesim = birl_hdr or rec.get("birlesim")
+
+        day_seq[(donem, iso_date)] += 1
+        seq = day_seq[(donem, iso_date)]
+        for pair, _party in harvest_attendance_with_parties(pages):
+            harvested_by_donem[donem].append(pair)
+        extracted.append((rec, pages, tsrc, donem, yy, birlesim, iso_date, seq))
+        print(
+            f"      [KC {idx}/{len(new_cy_recs)}] {rec['title'] or rec['file']} -> "
+            f"KC:{donem} date={iso_date} birl={birlesim} pages={len(pages)} ({tsrc})"
+        )
+
+    if not extracted:
+        return [], []
+
+    resolvers = {
+        d: PeriodSpeakerResolver(d, pairs)
+        for d, pairs in harvested_by_donem.items()
+    }
+    raw_docs: list[dict] = []
+    raw_speeches: list[dict] = []
+    doc_to_speeches: dict[str, list[dict]] = defaultdict(list)
+
+    for rec, pages, tsrc, donem, yy, birlesim, iso_date, seq in extracted:
+        resv = resolvers.get(donem) or PeriodSpeakerResolver(donem, [])
+        doc_row, sp_rows = parse_sitting(
+            pages=pages,
+            text_source=tsrc,
+            donem=donem,
+            iso_date=iso_date,
+            seq_in_day=seq,
+            file_title=rec["file"],
+            source_url=rec["url"],
+            resolver=resv,
+            trans_cache={},
+            forced_yy=yy,
+        )
+        if birlesim and doc_row.get("birlesim") != birlesim:
+            doc_row["birlesim"] = birlesim
+            for sp in sp_rows:
+                sp["birlesim"] = birlesim
+        raw_docs.append(doc_row)
+        raw_speeches.extend(sp_rows)
+        doc_to_speeches[doc_row["doc_id"]] = sp_rows
+
+    print(f"      Translating {len(raw_speeches):,} new KC turns via NLLB-200...")
+    trans_cache, _done = translate_speeches_with_nllb(
+        raw_speeches,
+        cache_path=cache_path,
+        write_cache_path=write_cache_path,
+        model_dir=model_dir,
+        beam_size=2,
+    )
+
+    missing_tr = 0
+    for sp in raw_speeches:
+        if has_greek(sp["text"]):
+            tr = lookup_translation(sp["text"], trans_cache)
+            if not tr:
+                missing_tr += 1
+            sp["text_tr"] = tr
+    if missing_tr:
+        raise RuntimeError(f"Aborted KC sync: {missing_tr} Greek speech turns failed NLLB translation validation")
+
+    # Rebuild full doc text including [Türkçe Çeviri]: blocks
+    for doc_row in raw_docs:
+        blocks = []
+        for sp in doc_to_speeches[doc_row["doc_id"]]:
+            if sp.get("text_tr"):
+                blocks.append(f"{sp['speaker_raw']}:\n{sp['text']}\n[Türkçe Çeviri]:\n{sp['text_tr']}")
+            else:
+                blocks.append(f"{sp['speaker_raw']}:\n{sp['text']}")
+        doc_text = "\n\n".join(blocks)
+        doc_row["text"] = doc_text
+        doc_row["char_count"] = len(doc_text)
+
+    return raw_docs, raw_speeches
+
+
+def fetch_existing_doc_index(
+    dataset_repo: str,
+) -> tuple[set[str], set[tuple[int | None, str, int | None]], set[str]]:
+    """Read existing doc_ids + KC `(donem, tarih, birlesim)` & normalized URLs from Hub Parquet."""
     docs_url = f"https://huggingface.co/datasets/{dataset_repo}/resolve/main/data/documents.parquet"
     con = duckdb.connect(":memory:")
     try:
-        con.execute("INSTALL httpfs; LOAD httpfs;")
-        rows = con.execute("SELECT doc_id FROM read_parquet(?)", [docs_url]).fetchall()
-        return {r[0] for r in rows if r[0]}
-    except Exception:
-        # Fallback: download documents.parquet via huggingface_hub
-        p = hf_hub_download(repo_id=dataset_repo, filename="data/documents.parquet", repo_type="dataset")
-        rows = con.execute("SELECT doc_id FROM read_parquet(?)", [p]).fetchall()
-        return {r[0] for r in rows if r[0]}
+        try:
+            con.execute("INSTALL httpfs; LOAD httpfs;")
+            rows = con.execute(
+                "SELECT doc_id, meclis, donem, tarih, birlesim, source_url FROM read_parquet(?)",
+                [docs_url],
+            ).fetchall()
+        except Exception:
+            p = _hf_download_with_retry(dataset_repo, "data/documents.parquet", repo_type="dataset")
+            rows = con.execute(
+                "SELECT doc_id, meclis, donem, tarih, birlesim, source_url FROM read_parquet(?)",
+                [p],
+            ).fetchall()
+        doc_ids: set[str] = set()
+        kc_keys: set[tuple[int | None, str, int | None]] = set()
+        kc_urls: set[str] = set()
+        for doc_id, meclis, donem, tarih, birlesim, source_url in rows:
+            if doc_id:
+                doc_ids.add(doc_id)
+            if meclis == "KC":
+                if tarih:
+                    kc_keys.add((int(donem) if donem is not None else None, str(tarih), int(birlesim) if birlesim is not None else None))
+                nu = _norm_cy_url(source_url)
+                if nu:
+                    kc_urls.add(nu)
+        return doc_ids, kc_keys, kc_urls
     finally:
         con.close()
+
+
+def fetch_existing_doc_ids(dataset_repo: str) -> set[str]:
+    """Read ONLY the doc_id column from Hub Parquet."""
+    return fetch_existing_doc_index(dataset_repo)[0]
 
 
 def download_temp_file(rec: dict, out_dir: Path, retries: int = 4) -> tuple[Path, str, int]:
@@ -232,6 +569,7 @@ def download_temp_file(rec: dict, out_dir: Path, retries: int = 4) -> tuple[Path
     last_err = None
     post_form = rec.get("_postback_form")
     url = rec.get("_postback_url") or rec["download_url"]
+    extra_hdrs = rec.get("_headers") or {"User-Agent": "Mozilla/5.0 KKTC-Tutanak-Sync/1.0"}
     for attempt in range(retries):
         try:
             if post_form:
@@ -240,15 +578,12 @@ def download_temp_file(rec: dict, out_dir: Path, retries: int = 4) -> tuple[Path
                     url,
                     data=data,
                     headers={
-                        "User-Agent": "Mozilla/5.0 KKTC-Tutanak-Sync/1.0",
+                        **extra_hdrs,
                         "Content-Type": "application/x-www-form-urlencoded",
                     },
                 )
             else:
-                req = urllib.request.Request(
-                    url,
-                    headers={"User-Agent": "Mozilla/5.0 KKTC-Tutanak-Sync/1.0"},
-                )
+                req = urllib.request.Request(url, headers=extra_hdrs)
             h = hashlib.sha256()
             total = 0
             with urllib.request.urlopen(req, timeout=60, context=SSL_CTX) as resp, dest.open("wb") as fh:
@@ -441,12 +776,12 @@ def rebuild_speakers_and_card(
 
     meclis_names = {
         "KKTC": "KKTC Cumhuriyet Meclisi (Dönem 1–10)",
-        "KTFD": "Kıbrıs Türk Federe Meclisi",
-        "KTY": "Kıbrıs Türk Yönetimi Meclisi",
-        "KTFD_KM": "KTFD Kurucu Meclisi",
-        "KKTC_KM": "KKTC Kurucu Meclisi",
-        "KKTC_ARA": "KKTC Aradönem",
-        "KC": "Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–1964)",
+        "KTFD": "Kıbrıs Türk Federe Meclisi (1976–1983)",
+        "KTY": "Kıbrıs Türk Yönetimi Meclisi (1967–1975)",
+        "KTFD_KM": "KTFD Kurucu Meclisi (1975–1976)",
+        "KKTC_KM": "KKTC Kurucu Meclisi (1983–1985)",
+        "KKTC_ARA": "KKTC Aradönem (1983)",
+        "KC": "Kıbrıs Cumhuriyeti Temsilciler Meclisi (1960–2026+)",
         "TCM": "Türk Cemaat Meclisi (1963)",
     }
     rows_md = [
@@ -461,11 +796,12 @@ def rebuild_speakers_and_card(
     card = f"""---
 language:
 - tr
+- el
 license: cc-by-4.0
 task_categories:
 - text-retrieval
 - text-generation
-pretty_name: KKTC Cumhuriyet Meclisi Tutanakları (Konuşmacı Bazlı)
+pretty_name: Kıbrıs Meclis Tutanakları (KKTC & Kıbrıs Cumhuriyeti, 1960–2026)
 size_categories:
 - 1M<n<10M
 configs:
@@ -484,13 +820,13 @@ configs:
     path: data/speakers.parquet
 ---
 
-# KKTC Cumhuriyet Meclisi Tutanakları (Konuşmacı Bazlı Veri Seti)
+# Kıbrıs Meclis Tutanakları (1960–2026, İki Toplumlu Açık Veri Seti)
 
-Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ve öncül meclislerin (1960–günümüz) resmî tutanak dergilerinin **konuşmacı bazlı (speaker-turn)** yapılandırılmış Parquet veri seti.
+Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ile öncül Kıbrıs Türk meclislerinin (`1963–2026`) ve Kıbrıs Cumhuriyeti Temsilciler Meclisi'nin (`1960–2026`, tüm dönemler) resmî tutanaklarının **konuşmacı bazlı (speaker-turn)** yapılandırılmış iki dilli (`text` + NLLB-200 Türkçe `text_tr`) Parquet veri seti.
 
-* **Web Arama Uygulaması:** [KKTC Meclis Tutanak Arama (HF Space)](https://huggingface.co/spaces/{SPACE_REPO})
-* **Kaynak:** [KKTC Cumhuriyet Meclisi Evrak Arşivi](https://evrakcm.gov.ct.tr/siteler/belgeler/tutanaklar/Shared%20Documents/Forms/Belge%20Grntleme.aspx)
-* **Toplam Belge:** {total_docs:,}
+* **Canlı Arama & Karşılaştırma Uygulaması:** [kktcmeclisarsivi.org](https://kktcmeclisarsivi.org) · [HF Space](https://huggingface.co/spaces/{SPACE_REPO})
+* **Kaynaklar:** [KKTC Meclis Evrak Arşivi](https://evrakcm.gov.ct.tr/siteler/belgeler/tutanaklar/Shared%20Documents/Forms/Belge%20Grntleme.aspx) · [cm.gov.ct.tr/Tutanaklar](https://cm.gov.ct.tr/Tutanaklar) · [parliament.cy](https://www.parliament.cy)
+* **Toplam Birleşim:** {total_docs:,}
 * **Toplam Konuşma Bloğu (Turn):** {st_row[0]:,}
 * **Benzersiz Konuşmacı (Normalize):** {total_spk:,}
 * **Toplam Kelime / Karakter:** {st_row[2]:,} kelime · {st_row[3]:,} karakter
@@ -508,7 +844,7 @@ Kuzey Kıbrıs Türk Cumhuriyeti (KKTC) Cumhuriyet Meclisi ve öncül meclisleri
 
 ## Alt Veri Setleri (Configs)
 
-1. **`speeches` (varsayılan):** Her satır tek bir konuşmacı sözüdür (`speech_id`, `doc_id`, `meclis`, `donem`, `yasama_yili`, `birlesim`, `oturum`, `tarih`, `turn_index`, `speaker_name`, `speaker_name_parsed`, `speaker_raw`, `speaker_role`, `speaker_title`, `constituency`, `modifiers`, `canon_method`, `text`, `text_tr`, `char_count`, `word_count`, `text_source`, `source_file`, `source_url`).
+1. **`speeches` (varsayılan):** Her satır tek bir konuşmacı sözüdür (`speech_id`, `doc_id`, `meclis`, `donem`, `yasama_yili`, `birlesim`, `oturum`, `tarih`, `turn_index`, `speaker_name`, `speaker_name_parsed`, `speaker_raw`, `speaker_role`, `speaker_title`, `constituency`, `modifiers`, `canon_method`, `text`, `text_tr`, `char_count`, `word_count`, `text_source`, `source_file`, `source_url`). Yunanca `KC` tutanaklarında `text` özgün Yunanca metni, `text_tr` ise NLLB-200 Türkçe çevirisini içerir.
 2. **`documents`:** Belge düzeyinde tam metin ve meta veriler.
 3. **`speakers`:** Konuşmacı dizini (konuşma sayısı, kelime sayısı, aktif tarih aralığı, unvanlar ve seçim bölgeleri).
 
@@ -522,6 +858,7 @@ Ham etiket her zaman `speaker_name_parsed` sütununda korunur; `speaker_name` ç
 * `token_temporal` / `surname_temporal`: OCR ile bozulmuş ad/soyadın, o yıl aktif tek kişiye eşlenmesi
 * `multi_person`: iki kişinin adını taşıyan etiketler (ör. `Kutlu Evren, Ünal Üstel`) hiçbir kişiye atanmaz; başkan/katip sözleri genel makam etiketine düşer
 * `role_title`: OCR bozuk makam etiketlerinin tek biçime indirilmesi (ör. `Îkînci Başkan` → `İkinci Başkan`)
+* `cy_*`: Kıbrıs Cumhuriyeti Temsilciler Meclisi dönemsel vekil listesi ve yoklama cetveli eşleştirmesi (`cy_roster_exact`, `cy_roster_match`, `cy_chair_named`, `cy_translit_full`)
 
 ## En Çok Söz Alan 20 Konuşmacı
 
@@ -541,7 +878,7 @@ print(len(erhurman), erhurman[0]["tarih"], erhurman[0]["text"][:200])
 
 ## Lisans ve Atıf
 
-Orijinal tutanak belgelerinin hakları **KKTC Cumhuriyet Meclisi**'ne aittir. Bu veri seti arşiv, araştırma ve konuşmacı bazlı arama amacıyla derlenmiştir; yapılandırma, ayrıştırma ve normalizasyon katmanı **CC BY 4.0** ile paylaşılmıştır. Atıf: *KKTC Cumhuriyet Meclisi Tutanak Dergisi, evrakcm.gov.ct.tr*.
+Orijinal tutanak belgelerinin hakları **KKTC Cumhuriyet Meclisi** (`evrakcm.gov.ct.tr`, `cm.gov.ct.tr`) ve **Kıbrıs Cumhuriyeti Temsilciler Meclisi**'ne (`parliament.cy`) aittir. Bu veri seti arşiv, araştırma ve konuşmacı bazlı iki toplumlu arama amacıyla derlenmiştir; yapılandırma, ayrıştırma, normalizasyon ve Türkçe çeviri katmanı **CC BY 4.0** ile paylaşılmıştır.
 """
     readme_out.write_text(card, encoding="utf-8")
 
@@ -590,10 +927,13 @@ Orijinal tutanak belgelerinin hakları **KKTC Cumhuriyet Meclisi**'ne aittir. Bu
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Incremental sync of KKTC Meclisi minutes to Hugging Face.")
+    ap = argparse.ArgumentParser(description="Incremental bicommunal sync of KKTC & Cyprus Parliament minutes to Hugging Face.")
     ap.add_argument("--dataset-repo", default=DATASET_REPO)
     ap.add_argument("--space-repo", default=SPACE_REPO)
     ap.add_argument("--dry-run", action="store_true", help="Run full pipeline without uploading to HF Hub")
+    ap.add_argument("--skip-north", action="store_true", help="Skip evrakcm.gov.ct.tr / cm.gov.ct.tr crawl")
+    ap.add_argument("--skip-cy", action="store_true", help="Skip parliament.cy current-term crawl")
+    ap.add_argument("--model-dir", default=".tmp/models/nllb-1.3B-fp16", help="Local CTranslate2 NLLB-200 FP16 model directory")
     ap.add_argument(
         "--simulate-drop",
         type=int,
@@ -605,16 +945,24 @@ def main():
         args.dry_run = True
 
     t0 = time.perf_counter()
-    print(f"[1/6] Crawling live KKTC SharePoint archive...")
-    live_records = crawl_live_manifest()
-    print(f"      Live files on evrakcm.gov.ct.tr: {len(live_records):,}")
+    print("[1/6] Crawling live parliamentary archives (KKTC & parliament.cy)...")
+    live_records = [] if args.skip_north else crawl_live_manifest()
+    if not args.skip_north:
+        print(f"      Live KKTC files (evrakcm + cm.gov.ct.tr): {len(live_records):,}")
+
+    cy_records: list[dict] = []
+    if not args.skip_cy:
+        try:
+            cy_records = crawl_parliament_cy_current()
+            print(f"      Live parliament.cy current-term PDFs: {len(cy_records):,}")
+        except Exception as e:
+            print(f"      [WARN] parliament.cy crawl skipped: {e}")
 
     print(f"[2/6] Checking existing doc_ids on Hugging Face ({args.dataset_repo})...")
-    existing_ids = fetch_existing_doc_ids(args.dataset_repo)
+    existing_ids, existing_kc_keys, existing_kc_urls = fetch_existing_doc_index(args.dataset_repo)
     print(f"      Existing docs in HF dataset: {len(existing_ids):,}")
 
     if args.simulate_drop > 0:
-        # Drop N recent .docx docs to test the full incremental merge path end-to-end
         docx_ids = sorted(i for i in existing_ids if i.lower().endswith(".docx"))
         dropped = set(docx_ids[-args.simulate_drop :])
         existing_ids -= dropped
@@ -626,9 +974,23 @@ def main():
         if r["local_rel_path"] not in existing_ids
         and ((sk := _session_key(r["local_rel_path"])) is None or sk not in existing_keys)
     ]
-    print(f"      New files detected: {len(new_records)}")
 
-    if not new_records:
+    new_cy_records: list[dict] = []
+    for r in cy_records:
+        if r["norm_url"] in existing_kc_urls:
+            continue
+        if (
+            r.get("donem") is not None
+            and r.get("iso_date")
+            and r.get("birlesim") is not None
+            and (int(r["donem"]), r["iso_date"], int(r["birlesim"])) in existing_kc_keys
+        ):
+            continue
+        new_cy_records.append(r)
+
+    print(f"      New KKTC files detected: {len(new_records)} | New parliament.cy PDFs detected: {len(new_cy_records)}")
+
+    if not new_records and not new_cy_records:
         print(f"Up to date! Zero new files found. Exiting cleanly in {time.perf_counter() - t0:.1f}s.")
         return
 
@@ -638,9 +1000,9 @@ def main():
         out_hf = tmp / "hf_upload"
         (out_hf / "data").mkdir(parents=True, exist_ok=True)
 
-        print(f"[3/6] Downloading & extracting {len(new_records)} new files...")
-        new_docs: list[dict] = []
-        new_speeches: list[dict] = []
+        print(f"[3/6] Extracting KKTC ({len(new_records)}) & parliament.cy ({len(new_cy_records)}) new sittings...")
+        new_kktc_docs: list[dict] = []
+        new_kktc_speeches: list[dict] = []
         errors: list[str] = []
         for idx, rec in enumerate(new_records, start=1):
             try:
@@ -660,40 +1022,69 @@ def main():
                     **ext_res,
                 }
                 doc_rec, turns = parse_document(extracted_doc)
-                new_docs.append(doc_rec)
-                new_speeches.extend(turns)
+                new_kktc_docs.append(doc_rec)
+                new_kktc_speeches.extend(turns)
                 print(
-                    f"      [{idx}/{len(new_records)}] {rec['local_rel_path']} -> "
+                    f"      [KKTC {idx}/{len(new_records)}] {rec['local_rel_path']} -> "
                     f"date={doc_rec['tarih']} turns={len(turns)}"
                 )
             except Exception as e:
                 errors.append(f"{rec['local_rel_path']}: {e}")
                 print(f"      [ERR] {rec['local_rel_path']}: {e}")
 
-        if not new_docs:
-            raise RuntimeError(f"All {len(new_records)} new files failed: {errors}")
+        if new_records and not new_kktc_docs:
+            raise RuntimeError(f"All {len(new_records)} new KKTC files failed: {errors}")
+
+        new_kc_docs: list[dict] = []
+        new_kc_speeches: list[dict] = []
+        if new_cy_records:
+            new_kc_docs, new_kc_speeches = ingest_new_cy_sittings(
+                new_cy_records,
+                raw_dir=raw_dir,
+                model_dir=Path(args.model_dir),
+            )
+            # Filter any PDF whose parsed (donem, tarih, birlesim) already existed under another URL
+            filtered_kc_docs = []
+            dropped_kc_doc_ids = set()
+            for d in new_kc_docs:
+                k = (d.get("donem"), d.get("tarih"), d.get("birlesim"))
+                if d["doc_id"] in existing_ids or k in existing_kc_keys:
+                    dropped_kc_doc_ids.add(d["doc_id"])
+                else:
+                    filtered_kc_docs.append(d)
+            if dropped_kc_doc_ids:
+                new_kc_docs = filtered_kc_docs
+                new_kc_speeches = [s for s in new_kc_speeches if s["doc_id"] not in dropped_kc_doc_ids]
+
+        if not new_kktc_docs and not new_kc_docs:
+            print(f"Up to date! No actionable new sittings after parsing. Exiting in {time.perf_counter() - t0:.1f}s.")
+            return
 
         print(f"[4/6] Downloading existing Parquet files from {args.dataset_repo}...")
-        old_sp_path = hf_hub_download(repo_id=args.dataset_repo, filename="data/speeches.parquet", repo_type="dataset")
-        old_doc_path = hf_hub_download(repo_id=args.dataset_repo, filename="data/documents.parquet", repo_type="dataset")
-        old_spk_path = hf_hub_download(repo_id=args.dataset_repo, filename="data/speakers.parquet", repo_type="dataset")
+        old_sp_path = _hf_download_with_retry(args.dataset_repo, "data/speeches.parquet", repo_type="dataset")
+        old_doc_path = _hf_download_with_retry(args.dataset_repo, "data/documents.parquet", repo_type="dataset")
+        old_spk_path = _hf_download_with_retry(args.dataset_repo, "data/speakers.parquet", repo_type="dataset")
 
-        print(f"[5/6] Canonicalizing {len(new_speeches):,} new turns & merging Parquet files...")
-        canonicalize_new_turns(new_speeches, old_spk_path)
-        # Third pass: anchor-based OCR rescue / multi-person / role-title cleanup against the full corpus
-        _con_stats = duckdb.connect(":memory:")
-        res_report = resolve_records(
-            new_speeches, load_rosters(), base_stats=stats_from_parquet(_con_stats, old_sp_path)
+        print(
+            f"[5/6] Canonicalizing {len(new_kktc_speeches):,} KKTC + {len(new_kc_speeches):,} KC turns & merging Parquet files..."
         )
-        _con_stats.close()
-        if res_report["method_counts"]:
-            print(f"      Speaker resolution on new turns: {res_report['method_counts']}")
-        # Refresh doc konusmacilar from canonicalized new turns
-        by_doc_spks = defaultdict(set)
-        for s in new_speeches:
-            by_doc_spks[s["doc_id"]].add(s["speaker_name"])
-        for d in new_docs:
-            d["konusmacilar"] = sorted(by_doc_spks.get(d["doc_id"], set()))
+        if new_kktc_speeches:
+            canonicalize_new_turns(new_kktc_speeches, old_spk_path)
+            _con_stats = duckdb.connect(":memory:")
+            res_report = resolve_records(
+                new_kktc_speeches, load_rosters(), base_stats=stats_from_parquet(_con_stats, old_sp_path)
+            )
+            _con_stats.close()
+            if res_report["method_counts"]:
+                print(f"      Speaker resolution on new KKTC turns: {res_report['method_counts']}")
+            by_doc_spks = defaultdict(set)
+            for s in new_kktc_speeches:
+                by_doc_spks[s["doc_id"]].add(s["speaker_name"])
+            for d in new_kktc_docs:
+                d["konusmacilar"] = sorted(by_doc_spks.get(d["doc_id"], set()))
+
+        new_docs = new_kktc_docs + new_kc_docs
+        new_speeches = new_kktc_speeches + new_kc_speeches
 
         # Match exact PyArrow schemas of existing Parquet files
         old_sp_schema = pa.schema([f.with_nullable(True) for f in pq.read_schema(old_sp_path)])
@@ -702,10 +1093,13 @@ def main():
             for s in new_speeches:
                 s.setdefault("text_tr", None)
 
+        sp_rows = [{k: s.get(k) for k in old_sp_schema.names} for s in new_speeches]
+        doc_rows = [{k: d.get(k) for k in old_doc_schema.names} for d in new_docs]
+
         new_sp_tmp = tmp / "new_speeches.parquet"
         new_doc_tmp = tmp / "new_documents.parquet"
-        pq.write_table(pa.Table.from_pylist(new_speeches, schema=old_sp_schema), new_sp_tmp)
-        pq.write_table(pa.Table.from_pylist(new_docs, schema=old_doc_schema), new_doc_tmp)
+        pq.write_table(pa.Table.from_pylist(sp_rows, schema=old_sp_schema), new_sp_tmp)
+        pq.write_table(pa.Table.from_pylist(doc_rows, schema=old_doc_schema), new_doc_tmp)
 
         merged_sp = out_hf / "data/speeches.parquet"
         merged_doc = out_hf / "data/documents.parquet"
@@ -787,7 +1181,10 @@ def main():
 
         print(f"[6/6] Uploading updates to HF Dataset ({args.dataset_repo}) and Space ({args.space_repo})...")
         api = HfApi()
-        msg = f"Auto-sync: +{len(new_docs)} KKTC minutes (+{len(new_speeches):,} speech turns)"
+        msg = (
+            f"Auto-sync: +{len(new_kktc_docs)} KKTC / +{len(new_kc_docs)} KC minutes "
+            f"(+{len(new_speeches):,} speech turns)"
+        )
         api.upload_folder(
             folder_path=str(out_hf),
             repo_id=args.dataset_repo,

@@ -1,16 +1,16 @@
 # AGENTS.md — LLM & Agent Handoff Guide (`KKTC_Meclis_Tutanak`)
 
 > Authoritative state, architecture, operational guardrails, and backlog for future AI sessions continuing this project.
-> Last verified: **2026-12-02** (Git `main` @ `a70a605`).
+> Last verified: **2026-12-03**.
 
 ---
 
 ## 1. Project Summary & Live Endpoints
 
-A serverless, bicommunal open-data search engine and dataset covering **66 continuous years (`1960–2026`)** of parliamentary debates across **both** Cypriot legislatures:
+A serverless, bicommunal open-data search engine and dataset covering **66+ continuous years (`1960–2026+`)** of parliamentary debates across **both** Cypriot legislatures:
 
 * **North / Kıbrıs Türk Meclisleri (`1963–2026`):** Türk Cemaat Meclisi (`TCM`), Kıbrıs Türk Yönetimi (`KTY`), KTFD Kurucu Meclisi (`KTFD_KM`), KTFD Meclisi (`KTFD`), KKTC Kurucu Meclisi (`KKTC_KM`), KKTC Cumhuriyet Meclisi (`KKTC`, Terms `1–10`), and Ara Dönem (`KKTC_ARA`).
-* **South / Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026`, all `12/12` terms):** `KC` (`1960–1970` `Α΄`), `KC:2` (`1970–1976` `Β΄`) through `KC:12` (`2021–2026` `ΙΒ΄`), with verbatim Greek originals (`text`) and NLLB-200 Turkish translations (`text_tr`).
+* **South / Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026+`, `13/13` terms):** `KC` (`1960–1970` `Α΄`), `KC:2` (`1970–1976` `Β΄`) through `KC:12` (`2021–2026` `ΙΒ΄`), plus active `KC:13` (`2026–2031` `ΙΓ΄`), with verbatim Greek originals (`text`) and NLLB-200 Turkish translations (`text_tr`).
 
 ### Live URLs & Identifiers (Non-Secret)
 
@@ -28,16 +28,16 @@ A serverless, bicommunal open-data search engine and dataset covering **66 conti
 
 ---
 
-## 2. Verified Live Metrics (`2026-12-02`)
+## 2. Verified Live Metrics (`2026-12-03`)
 
-Queried live from `kktcmeclisarsivi.org/*.json` after commit `a70a605`:
+Queried live from `kktcmeclisarsivi.org/*.json` after `KC:13` bicommunal auto-sync:
 
-* **Total speeches:** **`1,761,022`** (`1,283,172` North + `477,850` South / `KC`)
-* **Total sittings (`documents.parquet`):** **`6,319`** (`3,719` North + `2,600` South)
-* **Terms (`terms_index.json`):** **`30`** (`18` North + `12` South — `12/12` `KC` terms complete)
-* **Speakers (`speakers_index.json`):** **`7,610`** total entries (`704` verified real persons)
+* **Total speeches:** **`1,761,331`** (`1,283,172` North + `478,159` South / `KC`)
+* **Total sittings:** **`6,322`** distinct sittings in `speeches.parquet` / `terms_index.json` (`3,719` North + `2,603` South; `6,075` rows in `documents.parquet`)
+* **Terms (`terms_index.json`):** **`31`** (`18` North + `13` South — `KC:1`–`KC:12` complete + active `KC:13` `ΙΓ΄`, first 3 sittings `2026-09-17..2026-10-08`)
+* **Speakers (`speakers_index.json`):** **`7,611`** total entries (`704` verified real persons)
 * **Topics (`topics_index.json`):** **`20`** consolidated topics (+ `92` concepts) · **`14`** historical comparative milestones
-* **Translation QA (`src/cy_translate.py` + live Hub audit):** `0` leftover Greek-script lines, `0` missing `text_tr` on Greek speeches, and `0` Greeklish/English NIM LLM defects remaining across all `477,850` `KC` speeches (`c7f4a34`). Early defective NIM LLM cache entries (`173` chunks / `268` speeches) were purged and cleanly re-translated via NLLB-200 FP16 (`beam_size=2`).
+* **Translation QA (`src/cy_translate.py` + `cy_translate_nllb.py`):** `0` leftover Greek-script lines, `0` missing `text_tr` on Greek speeches, and `0` Greeklish/English NIM LLM defects remaining across all `478,159` `KC` speeches (validated at ingestion time by `is_valid_turkish_translation()`).
 
 ---
 
@@ -71,10 +71,10 @@ Queried live from `kktcmeclisarsivi.org/*.json` after commit `a70a605`:
 │   ├── cy_parse.py                  # Historic KC 1960–1964 parser
 │   ├── cy_build.py                  # Merges KC speeches into unified KKTC dataset
 │   ├── cy_translate.py              # Translation cache, chunking, detect_translation_defect(), is_valid_turkish_translation()
-│   ├── cy_translate_nllb.py         # Local RTX 3060 CTranslate2 NLLB-200 FP16 translator
+│   ├── cy_translate_nllb.py         # Local RTX 3060 CTranslate2 NLLB-200 FP16 translator + reusable translate_speeches_with_nllb()
 │   ├── export_colab_queue.py        # Exports untranslated chunks to JSONL for Colab/Kaggle GPU workers
 │   ├── deploy_space.py              # Deploys Space UI/docs ONLY by default (never stale indices)
-│   ├── sync_incremental.py          # Weekly incremental sync for new KKTC sittings
+│   ├── sync_incremental.py          # Weekly bicommunal sync (evrakcm + cm.gov.ct.tr + parliament.cy + local NLLB-200)
 │   └── upload_hf.py                 # Uploads data/hf_dataset/ to HF Hub
 ├── notebooks/
 │   └── colab_translate_nllb.ipynb   # Google Colab (A100/L4) & Kaggle (2x T4) NLLB-200 FP16 translator
@@ -127,7 +127,8 @@ Run after code or Worker changes:
   tests/test_cy_modern.py `
   tests/test_cy_translate_hardening.py `
   tests/test_cy_translate_validation.py `
-  tests/test_webmcp_and_wings.py
+  tests/test_webmcp_and_wings.py `
+  tests/test_sync_incremental_cy.py
 
 # Cloudflare Worker syntax check
 node --check cloudflare/worker.js
@@ -142,13 +143,11 @@ C:\Users\SuperComputers\AppData\Local\Programs\Python\Python312\python.exe -m py
 
 ## 6. Backlog & Next Steps for Future Sessions
 
+*(Completed on `2026-12-03`: bicommunal auto-sync in `src/sync_incremental.py` for both North and `parliament.cy` + local RTX 3060 NLLB-200 FP16 translation, `KC:13` ingestion, and synchronized HF Dataset `README.md` card.)*
+
 1. **Monitor Google Search Console Indexing (`1–2 weeks`):**
-   * Track `Indexing → Pages` progress from the `702` discovered sitemap URLs, check `Enhancements` (`Dataset`, `Person`, `FAQPage`), and review Search Performance queries.
+   * Track `Indexing → Pages` progress from the submitted sitemap URLs, check `Enhancements` (`Dataset`, `Person`, `FAQPage`), and review Search Performance queries.
 2. **Enrich `space_static/mp_bios.json` for Republic of Cyprus (`KC`) MPs:**
    * Currently most biographies cover Turkish Cypriot MPs; adding structured bios for major `KC` speakers (`Glafkos Klerides`, `Vasos Lisaridis`, `Annita Dimitriu`, etc.) will enrich both `/konusmaci/<slug>` Edge-SSR pages and `get_speaker_profile` WebMCP results.
-3. **Extend Incremental Sync (`src/sync_incremental.py`) to New `KC:12` / `parliament.cy` Sittings:**
-   * Currently weekly Task Scheduler sync checks `evrakcm.gov.ct.tr` (North). Extending incremental sync to also ingest newly published `2026+` sittings from `parliament.cy` (plus NLLB translation) keeps both parliamentary wings current automatically.
-4. **Synchronize Hugging Face Dataset Card (`stevevaius/KKTC_Meclis_Tutanak/README.md`):**
-   * Ensure the HF Dataset repo README reflects the final `1,761,022` speeches · `6,319` sittings · `1960–2026` bicommunal scope and Schema.org / citation metadata.
-5. **Optional Granular SSR Deep-Links:**
-   * Consider adding lightweight Edge-SSR metadata or canonical support for `/birlesim/<doc_id>` or top search/theme landing pages if GSC search impressions warrant finer granularity beyond the current `702` hub pages.
+3. **Optional Granular SSR Deep-Links:**
+   * Consider adding lightweight Edge-SSR metadata or canonical support for `/birlesim/<doc_id>` or top search/theme landing pages if GSC search impressions warrant finer granularity beyond the current `700+` hub pages.
