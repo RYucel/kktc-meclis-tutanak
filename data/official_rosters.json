@@ -10285,5 +10285,312 @@
         "note": ""
       }
     ]
+  },
+  "KKTC:11": {
+    "meclis": "KKTC",
+    "donem": 11,
+    "source": "https://cm.gov.ct.tr/Milletvekillerimiz1.aspx",
+    "members": [
+      {
+        "name": "Ahmet Savaşan",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Ali Pilli",
+        "constituency": "Güzelyurt",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Alişan Şan",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Armağan Candan",
+        "constituency": "Güzelyurt",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Asım Akansoy",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Ayşegül Baybars",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Biray Hamzaoğulları",
+        "constituency": "İskele",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Devrim Barçın",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Doğuş Derya",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Dursun Oğuz",
+        "constituency": "Gazimağusa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Erkut Şahali",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Faiz Sucuoğlu",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Fazilet Özdenefe",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Fide Kürşat",
+        "constituency": "İskele",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Fikri Toros",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Filiz Besim",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Hasan Küçük",
+        "constituency": "Girne",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Hasan Taçoy",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Hasan Tosunoğlu",
+        "constituency": "Lefkoşa",
+        "party": "DP",
+        "note": ""
+      },
+      {
+        "name": "Hüseyin Çavuş",
+        "constituency": "Gazimağusa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Jale Refik Rogers",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Kutlu Evren",
+        "constituency": "Girne",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Nazım Çavuşoğlu",
+        "constituency": "İskele",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Oğuzhan Hasipoğlu",
+        "constituency": "Gazimağusa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Olgun Amcaoğlu",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Özdemir Berova",
+        "constituency": "Girne",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Sadık Gardiyanoğlu",
+        "constituency": "Lefkoşa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Salahi Şahiner",
+        "constituency": "Lefke",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Sıla Usar",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Sunat Atun",
+        "constituency": "Gazimağusa",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Şifa Çolakoğlu",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Teberrüken Uluçay",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Ünal Üstel",
+        "constituency": "Girne",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Ürün Solyalı",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Yasemi Öztürk",
+        "constituency": "İskele",
+        "party": "UBP",
+        "note": ""
+      },
+      {
+        "name": "Ongun Talat",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Talip Atalay",
+        "constituency": "Gazimağusa",
+        "party": "YDP",
+        "note": ""
+      },
+      {
+        "name": "Sami Özuslu",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Emine Dizdarlı",
+        "constituency": "Lefkoşa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Zeki Çeler",
+        "constituency": "Lefkoşa",
+        "party": "TDP",
+        "note": ""
+      },
+      {
+        "name": "Eda Yenen",
+        "constituency": "Lefkoşa",
+        "party": "YDP",
+        "note": ""
+      },
+      {
+        "name": "Mine Karaca",
+        "constituency": "Gazimağusa",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Tacan Reynar",
+        "constituency": "Gazimağusa",
+        "party": "TDP",
+        "note": ""
+      },
+      {
+        "name": "Mehmet Kale Kişi",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Tunç Adanır",
+        "constituency": "Girne",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Ayşe Öztabay",
+        "constituency": "Girne",
+        "party": "TDP",
+        "note": ""
+      },
+      {
+        "name": "Mehmet Tunçtürk",
+        "constituency": "Girne",
+        "party": "YDP",
+        "note": ""
+      },
+      {
+        "name": "Hamit Caner",
+        "constituency": "İskele",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Aslı Murat",
+        "constituency": "Güzelyurt",
+        "party": "CTP",
+        "note": ""
+      },
+      {
+        "name": "Aytaç Çaluda",
+        "constituency": "Lefke",
+        "party": "UBP",
+        "note": ""
+      }
+    ]
   }
 }

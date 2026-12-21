@@ -154,7 +154,7 @@ def parse_member_name(given: str, surname: str) -> str:
 
 
 def fetch_current_mps() -> list[dict]:
-    """Fetch current 10th-term MPs and their Word bio URLs from cm.gov.ct.tr/Milletvekillerimiz1.aspx."""
+    """Fetch current MPs and their Word bio URLs from cm.gov.ct.tr/Milletvekillerimiz1.aspx."""
     html = fetch_bytes(CURRENT_URL).decode("utf-8", errors="replace")
     soup = BeautifulSoup(html, "html.parser")
     tbl = soup.find("table", id=re.compile("GridView1"))
@@ -170,24 +170,35 @@ def fetch_current_mps() -> list[dict]:
         party = tds[2].get_text(" ", strip=True)
         inp = tds[3].find("input", attrs={"navigateurl": True})
         doc_url = urllib.parse.urljoin(BASE_URL, inp["navigateurl"]) if inp else ""
-        if name and doc_url:
+        if doc_url.rstrip("/").endswith("MilletvekilOzgecmis"):
+            doc_url = ""
+        if name:
             out.append({"name": name, "region": region, "party": party, "doc_url": doc_url})
     return out
 
 
-def build_speaker_matcher(speakers_index_path: Path):
+def build_speaker_matcher(speakers_index_path: Path, roster_path: Path | None = None):
     data = json.loads(speakers_index_path.read_text(encoding="utf-8"))
     speakers = data.get("speakers", [])
+    roster_folds: set[str] = set()
+    if roster_path and roster_path.exists():
+        rdata = json.loads(roster_path.read_text(encoding="utf-8"))
+        for term in rdata.values():
+            if isinstance(term, dict):
+                for m in term.get("members", []):
+                    fk = fold(m.get("name", ""))
+                    if fk:
+                        roster_folds.add(fk)
     by_fold: dict[str, str] = {}
     entries: list[tuple[str, list[str], int]] = []
     for sp in speakers:
         nm = sp["n"]
         if sp.get("r"):
             continue
-        # Only match against verified/plausible speakers or those with >=3 speeches
-        if not (sp.get("v") or sp.get("p") or sp.get("s", 0) >= 3):
-            continue
         fk = fold(nm)
+        # Match verified/plausible speakers, those with >=3 speeches, OR any official roster MP (even 1-turn new MPs)
+        if not (sp.get("v") or sp.get("p") or sp.get("s", 0) >= 3 or (fk and fk in roster_folds)):
+            continue
         if fk and fk not in by_fold:
             by_fold[fk] = nm
         toks = fk.split()
@@ -226,40 +237,55 @@ def build_speaker_matcher(speakers_index_path: Path):
 
 
 def main():
-    match_speaker = build_speaker_matcher(SPEAKERS_INDEX)
+    roster_path = ROOT / "data" / "official_rosters.json"
+    match_speaker = build_speaker_matcher(SPEAKERS_INDEX, roster_path=roster_path)
 
-    # 1. Load former MPs from cm_gecmis_milletvekilleri.json
-    former_raw = json.loads(FORMER_JSON.read_text(encoding="utf-8"))["members"]
-    print(f"Loaded {len(former_raw)} former MPs from {FORMER_JSON.name}")
+    # 0. Preserve existing mp_bios.json entries so retired MPs from previous terms never lose their bios
+    bios: dict[str, dict] = {}
+    if OUT_PATH.exists():
+        prev_data = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+        for k, v in (prev_data.get("bios") or {}).items():
+            if isinstance(v, dict) and v.get("bio"):
+                bios[k] = {"bio": v["bio"], "url": v.get("url", ""), "_cur": False}
+        print(f"Preserved {len(bios)} existing bios from {OUT_PATH.name}")
 
-    # Re-download corrupted .doc entries in parallel
-    to_refetch = [(i, m) for i, m in enumerate(former_raw) if is_corrupted(m.get("text", "")) and m.get("doc_url")]
-    print(f"Re-downloading {len(to_refetch)} corrupted .doc bios from cm.gov.ct.tr...")
+    # 1. Load former MPs from cm_gecmis_milletvekilleri.json (if present locally)
+    former_raw = []
+    if FORMER_JSON.exists():
+        former_raw = json.loads(FORMER_JSON.read_text(encoding="utf-8"))["members"]
+        print(f"Loaded {len(former_raw)} former MPs from {FORMER_JSON.name}")
 
-    def _refetch(item):
-        idx, m = item
-        try:
-            raw_bytes = fetch_bytes(m["doc_url"])
-            return idx, extract_doc_bytes(raw_bytes, m["doc_url"]), None
-        except Exception as e:
-            return idx, "", str(e)
+        # Re-download corrupted .doc entries in parallel
+        to_refetch = [(i, m) for i, m in enumerate(former_raw) if is_corrupted(m.get("text", "")) and m.get("doc_url")]
+        print(f"Re-downloading {len(to_refetch)} corrupted .doc bios from cm.gov.ct.tr...")
 
-    refetched_ok = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        for idx, txt, err in ex.map(_refetch, to_refetch):
-            if txt and len(txt.strip()) >= 40:
-                former_raw[idx]["text"] = txt
-                refetched_ok += 1
-            else:
-                print(f"  [WARN] Could not decode {former_raw[idx]['doc_url']}: {err or 'empty'}")
-    print(f"Recovered {refetched_ok}/{len(to_refetch)} corrupted former MP bios!")
+        def _refetch(item):
+            idx, m = item
+            try:
+                raw_bytes = fetch_bytes(m["doc_url"])
+                return idx, extract_doc_bytes(raw_bytes, m["doc_url"]), None
+            except Exception as e:
+                return idx, "", str(e)
 
-    # 2. Fetch current 10th-term MPs from Milletvekillerimiz1.aspx
+        refetched_ok = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for idx, txt, err in ex.map(_refetch, to_refetch):
+                if txt and len(txt.strip()) >= 40:
+                    former_raw[idx]["text"] = txt
+                    refetched_ok += 1
+                else:
+                    print(f"  [WARN] Could not decode {former_raw[idx]['doc_url']}: {err or 'empty'}")
+        print(f"Recovered {refetched_ok}/{len(to_refetch)} corrupted former MP bios!")
+
+    # 2. Fetch current MPs from Milletvekillerimiz1.aspx
     print(f"Fetching current MPs from {CURRENT_URL}...")
     current_mps = fetch_current_mps()
-    print(f"Found {len(current_mps)} current MPs; downloading their Word bios...")
+    with_doc = [m for m in current_mps if m.get("doc_url")]
+    print(f"Found {len(current_mps)} current MPs ({len(with_doc)} with bio docs); downloading their Word bios...")
 
     def _fetch_cur(m):
+        if not m.get("doc_url"):
+            return m, "", "no_doc_url"
         try:
             raw_bytes = fetch_bytes(m["doc_url"])
             return m, extract_doc_bytes(raw_bytes, m["doc_url"]), None
@@ -274,11 +300,11 @@ def main():
                 current_ok += 1
             else:
                 m["text"] = ""
-                print(f"  [WARN] Current MP {m['name']} ({m['doc_url']}): {err or 'empty'}")
-    print(f"Decoded {current_ok}/{len(current_mps)} current MP bios!")
+                if err != "no_doc_url":
+                    print(f"  [WARN] Current MP {m['name']} ({m['doc_url']}): {err or 'empty'}")
+    print(f"Decoded {current_ok}/{len(with_doc)} current MP bios (remaining {len(current_mps) - len(with_doc)} have no bio file on cm.gov.ct.tr yet)!")
 
     # 3. Clean & map to canonical speaker_name (current MPs override former MPs if newer/longer)
-    bios: dict[str, dict] = {}
     unmatched: list[str] = []
 
     def _add(raw_name: str, raw_text: str, doc_url: str, is_current: bool):
