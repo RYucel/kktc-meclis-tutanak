@@ -91,6 +91,7 @@ EXTRA_SEARCH_ALIASES = {
 
 # Ordered newest -> oldest for the UI term switcher
 TERM_CATALOG = [
+    ("KKTC", 11, "KKTC 11. Dönem", "2026–2031", "KKTC Cumhuriyet Meclisi"),
     ("KKTC", 10, "KKTC 10. Dönem", "2022–2026", "KKTC Cumhuriyet Meclisi"),
     ("KKTC", 9, "KKTC 9. Dönem", "2018–2022", "KKTC Cumhuriyet Meclisi"),
     ("KKTC", 8, "KKTC 8. Dönem", "2013–2018", "KKTC Cumhuriyet Meclisi"),

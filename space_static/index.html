@@ -1341,6 +1341,7 @@
     <a href="/karsilastir/kktc-1983">1983 KKTC İlanı</a>
     <a href="/karsilastir/annan-2002">2002–04 Annan Planı</a>
     <a href="/karsilastir/crans-2015">2015–17 Crans-Montana</a>
+    <a href="/donem/KKTC-11">KKTC 11. Dönem</a>
     <a href="/donem/KKTC-10">KKTC 10. Dönem</a>
     <a href="/donem/KC-12">Kıbrıs Cumhuriyeti ΙΒ΄ Dönem</a>
     <a href="/donem/KC">Kıbrıs Cumhuriyeti 1960–70</a>
@@ -1515,7 +1516,7 @@ function termVariants(tNorm) {
 async function loadIndex() {
   const [rSpk, rTerms, rTopics, rSpkTopics, rBios] = await Promise.all([
     fetch(ASSET_BASE + 'speakers_index.json'),
-    fetch(ASSET_BASE + 'terms_index.json?v=2').catch(() => null),
+    fetch(ASSET_BASE + 'terms_index.json').catch(() => null),
     fetch(ASSET_BASE + 'topics_index.json').catch(() => null),
     fetch(ASSET_BASE + 'speaker_topics.json').catch(() => null),
     fetch(ASSET_BASE + 'mp_bios.json').catch(() => null),
@@ -2559,10 +2560,9 @@ function renderTermFloorLeaderboard(term) {
   const medFs = fsVals.length % 2 ? fsVals[mid] : Math.round((fsVals[mid - 1] + fsVals[mid]) / 2);
   const zeroFloorCnt = fsVals.filter(v => v === 0).length;
 
-  const chairMin = Math.min(1000, Math.max(25, Math.round((term.speeches || 0) * 0.025)));
   const isSpecialBottom = m => {
     const st = getMemberFloor(m);
-    const heavyChair = st.cs >= chairMin && st.cs > st.fs * 3;
+    const heavyChair = st.cs >= 1000 && st.cs > st.fs * 3;
     const isBoycott = /boykot/i.test(m.nt || '');
     return heavyChair || isBoycott;
   };
