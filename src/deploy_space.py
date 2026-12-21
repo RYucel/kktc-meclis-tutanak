@@ -58,6 +58,8 @@ def main():
         patterns.append("mp_bios.json")
     if (space_dir / "llms.txt").exists():
         patterns.append("llms.txt")
+    if (space_dir / "avatars").is_dir():
+        patterns.append("avatars/*.webp")
     if args.with_indices:
         for fn in INDEX_FILES:
             assert (space_dir / fn).exists(), f"missing {space_dir / fn}"

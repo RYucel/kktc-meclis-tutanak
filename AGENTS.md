@@ -249,22 +249,10 @@ C:\Users\SuperComputers\AppData\Local\Programs\Python\Python312\python.exe -m py
 
 *(Completed through `2026-12-21`: bicommunal auto-sync + `KC:13` + `KKTC:11` sitting #1 & 50-MP official roster, per-term floor-only Top/Bottom 3 & 5 MP leaderboard excluding chair/clerk turns, GSC Schema.org `Dataset` `creator` fix, and retired-MP preservation in `src/build_mp_bios.py`.)*
 
-### Priority 1 (User-Requested Next Feature): Add MP Portrait Photos (`space_static/avatars/`)
-The user explicitly requested adding MP portrait photos to the web app (currently `mp_bios.json` has only text bios & Word doc URLs, no images). Recommended implementation plan:
-1. **Harvest Official Portraits:**
-   * Inspect `https://cm.gov.ct.tr/Milletvekillerimiz1.aspx` (check `<img>` tags in `GridView1` and/or embedded photos inside the 38 `.docx` bio files under `word/media/*`).
-   * Check `cm.gov.ct.tr/GecmisMiletvekilleri` / `cm_gecmis_milletvekilleri.json` (and optionally Wikimedia Commons for major historic North & `KC` speakers like Denktaş, Eroğlu, Klerides, Lisaridis, Dimitriu).
-   * Write a reproducible builder script (e.g., `src/build_mp_avatars.py`) that maps portraits to canonical `speaker_name` keys (matching `mp_bios.json` / `speakers_index.json`).
-2. **Optimize & Store Lightweight Avatars:**
-   * Center-crop (face/top-biased square) and compress to `160×160` WebP (`~4–8 KB` each) under `space_static/avatars/<slug>.webp`, and record `"img": "avatars/<slug>.webp"` in `space_static/mp_bios.json` (or a small `space_static/avatars_index.json`). Keep total payload small (~1–2 MB across all MPs).
-3. **Render in `space_static/index.html`:**
-   * Display circular portrait thumbnails (`loading="lazy"`, crisp fallback to initials when missing) in:
-     * Speaker Dossier header (`renderDossier`)
-     * Term MP cards (`renderTermMemberCards`)
-     * Floor Leaderboard rows (`renderTermFloorLeaderboard`)
-4. **Deploy & Verify:**
-   * Update `src/deploy_space.py` so it uploads `space_static/avatars/` alongside `index.html` and `mp_bios.json` (still NEVER uploading stale JSON indices!).
-   * Purge Cloudflare cache (`POST /zones/cfa303c2ef1c015be1ecff408f99d755/purge_cache`) and verify live via Playwright (desktop + 390px mobile, `naturalWidth > 0`, `0` broken images, `0` console errors).
+### Priority 1 (COMPLETED `2026-12-21`): Official MP Portrait Avatars (`space_static/avatars/`)
+* Built `src/build_mp_avatars.py` extracting embedded portraits from `cm.gov.ct.tr` `.docx` (`word/media/*`) and OLE2 `.doc` bios into `160×160` top-biased WebP files (`113` official portraits, `327 KB` total, recorded as `"img": "avatars/<slug>.webp"` in `space_static/mp_bios.json`).
+* Rendered circular portraits (with graceful monogram fallback on partially covered terms) in `space_static/index.html` (`renderDossier`, `renderTermMemberCards`, `renderTermFloorLeaderboard`, `renderDirectoryLanding`), updated `src/deploy_space.py` to upload `avatars/*.webp`, and verified `0` broken images / `0` console errors via Playwright.
+* *Optional follow-up:* Expand portraits to historic pre-2009 North MPs and major `KC` MPs (e.g., via Wikimedia Commons).
 
 ### Priority 2: Re-run `src/build_mp_bios.py` When Meclis Uploads Remaining 11 `KKTC:11` Bios
 * As of `2026-12-21`, `39/50` of `KKTC:11` MPs have bios in `mp_bios.json`; `11` still have empty links/files on `cm.gov.ct.tr/Milletvekillerimiz1.aspx`: `Emine Dizdarlı`, `Eda Yenen`, `Mine Karaca`, `Tacan Reynar`, `Mehmet Kale Kişi`, `Tunç Adanır`, `Ayşe Öztabay`, `Mehmet Tunçtürk`, `Hamit Caner`, `Aslı Murat`, `Talip Atalay`.

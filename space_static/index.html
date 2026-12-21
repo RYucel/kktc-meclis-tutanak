@@ -260,6 +260,17 @@
   #dossier { display: none; margin-top: 18px; background: var(--folio); border: 1px solid var(--rule-strong); border-top: 3px solid var(--crimson); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow-sm); animation: fadeUp 0.22s ease-out; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .dossier-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .dossier-ident { display: flex; align-items: center; gap: 16px; }
+  .mp-av { border-radius: 50%; object-fit: cover; object-position: center top; border: 1.5px solid var(--rule); background: var(--paper-deep, #ece6da); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .mp-av.lg { width: 68px; height: 68px; border-width: 2px; box-shadow: 0 3px 10px rgba(27,40,34,0.12); }
+  .mp-av.md { width: 40px; height: 40px; }
+  .mp-av.sm { width: 26px; height: 26px; }
+  .mp-av-init { font-family: var(--serif); font-weight: 700; color: var(--ink-soft); background: var(--paper); letter-spacing: 0.3px; }
+  .mp-av-init.lg { font-size: 22px; }
+  .mp-av-init.md { font-size: 13px; }
+  .mp-av-init.sm { font-size: 10px; }
+  .mp-ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dir-ident { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
   .dossier-name { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0; }
   .dossier-tags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { font-size: 11.5px; padding: 3px 9px; border-radius: 4px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-soft); }
@@ -1519,7 +1530,7 @@ async function loadIndex() {
     fetch(ASSET_BASE + 'terms_index.json').catch(() => null),
     fetch(ASSET_BASE + 'topics_index.json').catch(() => null),
     fetch(ASSET_BASE + 'speaker_topics.json').catch(() => null),
-    fetch(ASSET_BASE + 'mp_bios.json').catch(() => null),
+    fetch(ASSET_BASE + 'mp_bios.json?v=2').catch(() => null),
   ]);
   const data = await rSpk.json();
   speakersIndex = data.speakers || [];
@@ -1705,6 +1716,17 @@ function resolveSpeakers(query) {
   return findSpeakerHits(tokens, 20, 20).map(s => s.n);
 }
 
+function renderMpAvatar(name, sizeCls = 'md', showFallback = false) {
+  const img = mpBios && mpBios[name] && mpBios[name].img ? mpBios[name].img : '';
+  if (img) {
+    return `<img class="mp-av ${sizeCls}" src="${escHtml(ASSET_BASE + img)}" alt="${escHtml(name)}" loading="lazy" decoding="async">`;
+  }
+  if (!showFallback) return '';
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const init = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR') : (parts[0] || '?').slice(0, 2).toLocaleUpperCase('tr-TR');
+  return `<span class="mp-av mp-av-init ${sizeCls}" aria-hidden="true">${escHtml(init)}</span>`;
+}
+
 function renderDossier(name) {
   const p = speakersByName.get(name);
   if (!p) { $('dossier').style.display = 'none'; return; }
@@ -1809,11 +1831,14 @@ function renderDossier(name) {
 
   $('dossier').innerHTML = `
     <div class="dossier-head">
-      <div>
-        <h2 class="dossier-name">${escHtml(p.n)}</h2>
-        <div class="dossier-tags">
-          ${(p.c || []).map(c => `<span class="tag olive">${escHtml(c)}</span>`).join('')}
-          ${(p.t || []).slice(0, 4).map(t => `<span class="tag">${escHtml(t)}</span>`).join('')}
+      <div class="dossier-ident">
+        ${renderMpAvatar(p.n, 'lg', false)}
+        <div>
+          <h2 class="dossier-name">${escHtml(p.n)}</h2>
+          <div class="dossier-tags">
+            ${(p.c || []).map(c => `<span class="tag olive">${escHtml(c)}</span>`).join('')}
+            ${(p.t || []).slice(0, 4).map(t => `<span class="tag">${escHtml(t)}</span>`).join('')}
+          </div>
         </div>
       </div>
       <div class="dossier-stats">
@@ -2026,7 +2051,10 @@ function renderDirectoryLanding() {
     <div class="dir-grid">
       ${top.map(s => `
         <div class="dir-card" data-pick="${escHtml(s.n)}">
-          <div class="dir-name">${escHtml(s.n)}</div>
+          <div class="dir-ident">
+            ${renderMpAvatar(s.n, 'sm', false)}
+            <div class="dir-name">${escHtml(s.n)}</div>
+          </div>
           <div class="dir-meta">${Number(s.s || 0).toLocaleString('tr-TR')} söz · ${Number(s.w || 0).toLocaleString('tr-TR')} kelime · ${(s.a||'?').slice(0,4)}–${(s.b||'?').slice(0,4)}</div>
           <div class="dir-role">${escHtml((s.t && s.t[0]) || (s.c && s.c[0]) || 'Milletvekili')}</div>
         </div>
@@ -2588,6 +2616,7 @@ function renderTermFloorLeaderboard(term) {
   );
   const bottomList = bottomSorted.slice(0, floorLbN);
 
+  const lbHasAvatars = pool.some(m => mpBios && mpBios[m.n] && mpBios[m.n].img);
   const renderRow = (m, idx, isBottom) => {
     const st = getMemberFloor(m);
     const val = metricVal(m);
@@ -2608,6 +2637,7 @@ function renderTermFloorLeaderboard(term) {
         <div class="floor-lb-row-top">
           <div class="floor-lb-who">
             <span class="floor-lb-rank">#${idx + 1}</span>
+            ${renderMpAvatar(m.n, 'sm', lbHasAvatars)}
             <span class="floor-lb-name">${escHtml(m.n)}</span>
             ${m.p ? `<span class="party-badge ${pCls}">${escHtml(m.p)}</span>` : ''}
             ${chairPill}
@@ -2731,6 +2761,7 @@ function renderTermMemberCards(term) {
     return (fb.fs - fa.fs) || (b.s - a.s) || a.n.localeCompare(b.n, 'tr');
   };
 
+  const termHasAvatars = term.members.some(m => mpBios && mpBios[m.n] && mpBios[m.n].img);
   const renderCard = m => {
     const st = getMemberFloor(m);
     const pCls = partyClass(m.p);
@@ -2746,7 +2777,10 @@ function renderTermMemberCards(term) {
       <div class="mp-card${isZero ? ' muted' : ''}" data-mp="${escHtml(m.n)}" data-zero="${isZero ? '1' : '0'}" data-ts="${m.ts}">
         <div>
           <div class="mp-top">
-            <div class="mp-name">${escHtml(m.n)}</div>
+            <div class="mp-ident">
+              ${renderMpAvatar(m.n, 'md', termHasAvatars)}
+              <div class="mp-name">${escHtml(m.n)}</div>
+            </div>
             ${m.p ? `<span class="party-badge ${pCls}">${escHtml(m.p)}</span>` : ''}
           </div>
           <div class="mp-badges" style="margin-top:6px">
