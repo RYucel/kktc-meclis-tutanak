@@ -1,7 +1,7 @@
 # AGENTS.md — LLM & Agent Codebase Guide (`KKTC_Meclis_Tutanak`)
 
-> Authoritative architecture, module/function map, data schemas, operational guardrails, and backlog for any LLM or engineer continuing this project.
-> Last verified: **2026-12-03** (Git `main` @ `06c4fb8`).
+> Authoritative architecture, module/function map, data schemas, operational guardrails, and exact handoff backlog for any LLM or engineer continuing this project.
+> Last verified: **2026-12-21** (Git `main` @ `2d6d515`).
 
 ---
 
@@ -9,7 +9,7 @@
 
 A serverless, bicommunal open-data search engine and dataset covering **66+ continuous years (`1960–2026+`)** of parliamentary debates across **both** Cypriot legislatures:
 
-* **North / Kıbrıs Türk Meclisleri (`1963–2026`):** Türk Cemaat Meclisi (`TCM`), Kıbrıs Türk Yönetimi (`KTY`), KTFD Kurucu Meclisi (`KTFD_KM`), KTFD Meclisi (`KTFD`), KKTC Kurucu Meclisi (`KKTC_KM`), KKTC Cumhuriyet Meclisi (`KKTC`, Terms `1–10`), and Ara Dönem (`KKTC_ARA`).
+* **North / Kıbrıs Türk Meclisleri (`1963–2026+`):** Türk Cemaat Meclisi (`TCM`), Kıbrıs Türk Yönetimi (`KTY`), KTFD Kurucu Meclisi (`KTFD_KM`), KTFD Meclisi (`KTFD`), KKTC Kurucu Meclisi (`KKTC_KM`), KKTC Cumhuriyet Meclisi (`KKTC`, Terms `1–10` complete + active **`KKTC:11` `2026–2031`**), and Ara Dönem (`KKTC_ARA`).
 * **South / Kıbrıs Cumhuriyeti Temsilciler Meclisi (`1960–2026+`, `13/13` terms):** `KC` (`1960–1970` `Α΄`), `KC:2` (`1970–1976` `Β΄`) through `KC:12` (`2021–2026` `ΙΒ΄`), plus active `KC:13` (`2026–2031` `ΙΓ΄`), storing verbatim Greek originals (`text`) alongside NLLB-200 Turkish translations (`text_tr`).
 
 ### Live URLs & Identifiers (Non-Secret)
@@ -21,25 +21,25 @@ A serverless, bicommunal open-data search engine and dataset covering **66+ cont
 | **HF Dataset (CC BY 4.0)** | https://huggingface.co/datasets/stevevaius/KKTC_Meclis_Tutanak |
 | **GitHub Repo** | https://github.com/RYucel/kktc-meclis-tutanak (`main`) |
 | **Machine-Readable Guide** | https://kktcmeclisarsivi.org/llms.txt |
-| **Sitemap / Robots** | https://kktcmeclisarsivi.org/sitemap.xml (`704` URLs) · https://kktcmeclisarsivi.org/robots.txt |
+| **Sitemap / Robots** | https://kktcmeclisarsivi.org/sitemap.xml (`705` URLs) · https://kktcmeclisarsivi.org/robots.txt |
 | **Cloudflare Worker** | `kktc-meclis-arsivi` (Account ID: `3adce1fdf3885b264010d2b5dcf69f79`, Zone ID: `cfa303c2ef1c015be1ecff408f99d755`) |
 | **Cloudflare Analytics Engine** | Binding `ANALYTICS`, dataset `meclis_events`, RUM Site Tag `495dedd2a8ca4acbbd4bc84fed80f7d2` |
-| **Google Search Console** | Submitted `https://kktcmeclisarsivi.org/sitemap.xml` on `2026-12-02` → `Status: Success` |
+| **Google Search Console** | Submitted `sitemap.xml` `2026-12-02` → `Success`; `611` URLs discovered by `2026-12-14`, `0` real content 4xx/404s |
 | **Weekly Auto-Sync Job** | Windows Task Scheduler `KKTC_Meclis_Tutanak_Sync` (Mondays 10:00 + `StartWhenAvailable` → `scripts/run_sync.ps1` → `src/sync_incremental.py`) |
 
 ---
 
-## 2. Verified Live Metrics (`2026-12-03`)
+## 2. Verified Live Metrics (`2026-12-21`)
 
-Queried live from `kktcmeclisarsivi.org/*.json` after `KC:13` bicommunal auto-sync:
+Queried live from `kktcmeclisarsivi.org/*.json` after `KKTC:11` sitting #1 (`2026-12-19`) sync + official 50-MP roster update:
 
-* **Total speeches:** **`1,761,331`** (`1,283,172` North + `478,159` South / `KC`) · **`144,570,691`** words
-* **Total sittings:** **`6,322`** distinct sittings in `speeches.parquet` / `terms_index.json` (`3,719` North + `2,603` South; **`6,075`** rows in `documents.parquet`)
-* **Date coverage:** **`1960-08-16`** – **`2026-10-08`** (`latest_doc_id`: `KC:13` sitting #3)
-* **Terms (`terms_index.json`):** **`31`** (`18` North + `13` South — `KC`–`KC:12` complete + active `KC:13` `ΙΓ΄`, first 3 sittings `2026-09-17..2026-10-08`)
-* **Speakers (`speakers_index.json`):** **`7,611`** total entries (`704` verified real persons, **`98.87%`** verified turn share)
+* **Total speeches:** **`1,761,436`** (`1,283,277` North + `478,159` South / `KC`) · **`144,570,691+`** words
+* **Total sittings:** **`6,323`** distinct sittings in `speeches.parquet` / `terms_index.json` (`3,720` North + `2,603` South; **`6,076`** rows in `documents.parquet`)
+* **Date coverage:** **`1960-08-16`** – **`2026-12-19`** (`latest`: `KKTC:11` sitting #1 oath session, `105` turns)
+* **Terms (`terms_index.json`):** **`32`** (`19` North including official 50-MP **`KKTC:11`** `2026–2031` + `13` South including active **`KC:13`** `ΙΓ΄`)
+* **MP Biographies (`space_static/mp_bios.json`):** **`313`** MPs (`39/50` of `KKTC:11` covered; `11` new MPs awaiting `.docx` upload on `cm.gov.ct.tr/Milletvekillerimiz1.aspx`)
 * **Topics & Milestones:** **`20`** consolidated topics (`92` concepts) · **`14`** historical comparative milestones
-* **Sitemap (`sitemap.xml`):** **`704`** canonical URLs (includes `/donem/KC-13`)
+* **Sitemap (`sitemap.xml`):** **`705`** canonical URLs (includes `/donem/KKTC-11` and `/donem/KC-13`)
 * **Translation QA (`src/cy_translate.py` + `src/cy_translate_nllb.py`):** `0` leftover Greek-script lines, `0` missing `text_tr` on Greek speeches, and `0` Greeklish/English defects remaining across all `478,159` `KC` speeches (enforced at ingestion time by `is_valid_turkish_translation()`).
 
 ---
@@ -195,6 +195,8 @@ HF Dataset: stevevaius/KKTC_Meclis_Tutanak     HF Static Space: KKTC-Meclis-Tuta
      * `bindings`: `[{ type: "analytics_engine", name: "ANALYTICS", dataset: "meclis_events" }]`
    * Keep **`GET` and `HEAD`** handling intact for `/robots.txt`, `/sitemap.xml` (edge-cached in `caches.default`), and Edge-SSR routes (`/konusmaci/*`, `/donem/*`, `/karsilastir/*`, `/gundem/*`), plus single-hop 301 redirect for `http://` and `www.kktcmeclisarsivi.org` → `https://kktcmeclisarsivi.org`.
    * Before uploading via MCP `execute`, run `node --check cloudflare/worker.js` and verify byte length / SHA-256 against the uploaded blob.
+   * **Cloudflare Edge Cache Purge after Space JSON/UI updates:** Because `worker.js` caches upstream HF Space JSON/HTML (`cf: { cacheTtl }`), after publishing updated `terms_index.json`, `mp_bios.json`, or `index.html`, purge Cloudflare zone cache via MCP `execute` (`POST /zones/cfa303c2ef1c015be1ecff408f99d755/purge_cache` with `{ purge_everything: true }`) so live users see changes immediately.
+   * **Playwright Chromium Path on Windows:** System Python's Playwright may look for an older revision; dynamically pick the latest installed `chrome.exe` under `%LOCALAPPDATA%\ms-playwright\chromium-*\**\chrome.exe` and pass `executable_path=...` to `chromium.launch()`.
 
 3. **KC Translation Quality & `parliament.cy` Crawling (`src/cy_translate.py`, `src/sync_incremental.py`):**
    * **Do NOT bypass `detect_translation_defect()` or `is_valid_turkish_translation()`.**
@@ -243,13 +245,32 @@ C:\Users\SuperComputers\AppData\Local\Programs\Python\Python312\python.exe -m py
 
 ---
 
-## 8. Backlog & Next Steps for Future Sessions
+## 8. Immediate Next Task & Handoff Backlog (`2026-12-21`)
 
-*(Completed on `2026-12-03`: bicommunal auto-sync in `src/sync_incremental.py` for North + `parliament.cy` + local RTX 3060 NLLB-200 FP16 translation, `KC:13` ingestion, and synchronized HF Dataset `README.md` card.)*
+*(Completed through `2026-12-21`: bicommunal auto-sync + `KC:13` + `KKTC:11` sitting #1 & 50-MP official roster, per-term floor-only Top/Bottom 3 & 5 MP leaderboard excluding chair/clerk turns, GSC Schema.org `Dataset` `creator` fix, and retired-MP preservation in `src/build_mp_bios.py`.)*
 
-1. **Monitor Google Search Console Indexing (`1–2 weeks`):**
-   * Track `Indexing → Pages` progress from the `704` sitemap URLs (including `/donem/KC-13`), verify `Enhancements` (`Dataset`, `Person`, `FAQPage`), and review Search Performance queries.
-2. **Enrich `space_static/mp_bios.json` for Republic of Cyprus (`KC`) MPs:**
-   * Currently most biographies cover Turkish Cypriot MPs; adding structured bios for major `KC` speakers (`Glafkos Klerides`, `Vasos Lisaridis`, `Annita Dimitriu`, etc.) will enrich both `/konusmaci/<slug>` Edge-SSR pages and `get_speaker_profile` WebMCP results.
-3. **Optional Granular SSR Deep-Links:**
-   * Consider adding lightweight Edge-SSR metadata or canonical support for `/birlesim/<doc_id>` or top search/theme landing pages if GSC search impressions warrant finer granularity beyond the current `704` hub pages.
+### Priority 1 (User-Requested Next Feature): Add MP Portrait Photos (`space_static/avatars/`)
+The user explicitly requested adding MP portrait photos to the web app (currently `mp_bios.json` has only text bios & Word doc URLs, no images). Recommended implementation plan:
+1. **Harvest Official Portraits:**
+   * Inspect `https://cm.gov.ct.tr/Milletvekillerimiz1.aspx` (check `<img>` tags in `GridView1` and/or embedded photos inside the 38 `.docx` bio files under `word/media/*`).
+   * Check `cm.gov.ct.tr/GecmisMiletvekilleri` / `cm_gecmis_milletvekilleri.json` (and optionally Wikimedia Commons for major historic North & `KC` speakers like Denktaş, Eroğlu, Klerides, Lisaridis, Dimitriu).
+   * Write a reproducible builder script (e.g., `src/build_mp_avatars.py`) that maps portraits to canonical `speaker_name` keys (matching `mp_bios.json` / `speakers_index.json`).
+2. **Optimize & Store Lightweight Avatars:**
+   * Center-crop (face/top-biased square) and compress to `160×160` WebP (`~4–8 KB` each) under `space_static/avatars/<slug>.webp`, and record `"img": "avatars/<slug>.webp"` in `space_static/mp_bios.json` (or a small `space_static/avatars_index.json`). Keep total payload small (~1–2 MB across all MPs).
+3. **Render in `space_static/index.html`:**
+   * Display circular portrait thumbnails (`loading="lazy"`, crisp fallback to initials when missing) in:
+     * Speaker Dossier header (`renderDossier`)
+     * Term MP cards (`renderTermMemberCards`)
+     * Floor Leaderboard rows (`renderTermFloorLeaderboard`)
+4. **Deploy & Verify:**
+   * Update `src/deploy_space.py` so it uploads `space_static/avatars/` alongside `index.html` and `mp_bios.json` (still NEVER uploading stale JSON indices!).
+   * Purge Cloudflare cache (`POST /zones/cfa303c2ef1c015be1ecff408f99d755/purge_cache`) and verify live via Playwright (desktop + 390px mobile, `naturalWidth > 0`, `0` broken images, `0` console errors).
+
+### Priority 2: Re-run `src/build_mp_bios.py` When Meclis Uploads Remaining 11 `KKTC:11` Bios
+* As of `2026-12-21`, `39/50` of `KKTC:11` MPs have bios in `mp_bios.json`; `11` still have empty links/files on `cm.gov.ct.tr/Milletvekillerimiz1.aspx`: `Emine Dizdarlı`, `Eda Yenen`, `Mine Karaca`, `Tacan Reynar`, `Mehmet Kale Kişi`, `Tunç Adanır`, `Ayşe Öztabay`, `Mehmet Tunçtürk`, `Hamit Caner`, `Aslı Murat`, `Talip Atalay`.
+* Once uploaded on `cm.gov.ct.tr`, run `.venv\Scripts\python.exe src/build_mp_bios.py` + `src/deploy_space.py` + Cloudflare cache purge (`build_mp_bios.py` now preserves all existing former-MP bios automatically).
+
+### Priority 3: Ongoing Maintenance & Enhancements
+* **Google Search Console:** Monitor gradual indexing of the `611` discovered URLs (`705` in `sitemap.xml`, including `/donem/KKTC-11` and `/donem/KC-13`).
+* **Enrich `mp_bios.json` for `KC` MPs:** Add structured biographies for major Republic of Cyprus (`KC`) speakers (`Glafkos Klerides`, `Vasos Lisaridis`, `Annita Dimitriu`, etc.) to enrich `/konusmaci/<slug>` Edge-SSR and `get_speaker_profile` WebMCP results.
+* **`parliament.cy` intermittent 403:** On `2026-12-21`, `parliament.cy` returned `HTTP 403` during `sync_incremental.py`; if persistent, test updating `CY_UA` / HTTP headers or fetching via Playwright fallback in `sync_incremental.py`.
