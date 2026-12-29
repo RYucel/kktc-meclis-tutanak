@@ -357,7 +357,7 @@ def build_terms_index(
                 fw_term = matched["fw"] if matched else 0
                 d_term = matched["d"] if matched else 0
                 fd_term = matched["fd"] if matched else 0
-                title = (matched["t"] if matched else "") or ""
+                title = om.get("title") or ((matched["t"] if matched else "") or "")
                 note = om.get("note", "") or ""
                 if term_id == "KKTC:2" and om.get("party") == "DMP" and s_term == 0 and not note:
                     note = "1990 DMP Meclis boykotu nedeniyle bu dönemde konuşma kaydı yok"
@@ -377,6 +377,31 @@ def build_terms_index(
                         "d": d_term,
                         "fd": fd_term,
                         "nt": note,
+                    }
+                )
+            # Optional official outside-parliament ministers (e.g. KKTC:11 Mürüde Çelikağ)
+            for em in off_entry.get("external_ministers", []):
+                matched, canon_nm = match_official_to_speaker(em["name"], term_spks)
+                if canon_nm in used_names:
+                    continue
+                used_names.add(canon_nm)
+                s_term = matched["s"] if matched else 0
+                members.append(
+                    {
+                        "n": canon_nm,
+                        "o": 0,
+                        "p": em.get("party", ""),
+                        "c": em.get("constituency", "") or (matched["c"] if matched else ""),
+                        "t": em.get("title", "") or (matched["t"] if matched else ""),
+                        "s": s_term,
+                        "fs": matched["fs"] if matched else 0,
+                        "cs": matched["cs"] if matched else 0,
+                        "ts": int(global_speaker_counts.get(canon_nm, s_term)),
+                        "w": matched["w"] if matched else 0,
+                        "fw": matched["fw"] if matched else 0,
+                        "d": matched["d"] if matched else 0,
+                        "fd": matched["fd"] if matched else 0,
+                        "nt": em.get("note", "Bakan, milletvekili değil"),
                     }
                 )
             # Also add significant non-roster speakers in this term (e.g. external Ministers, President, by-election MPs).

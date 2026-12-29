@@ -10337,7 +10337,8 @@
         "name": "Devrim Barçın",
         "constituency": "Lefkoşa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Milli Eğitim ve Spor Bakanı"
       },
       {
         "name": "Doğuş Derya",
@@ -10355,7 +10356,8 @@
         "name": "Erkut Şahali",
         "constituency": "Gazimağusa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Dışişleri Bakanı"
       },
       {
         "name": "Faiz Sucuoğlu",
@@ -10367,13 +10369,15 @@
         "name": "Fazilet Özdenefe",
         "constituency": "Girne",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Turizm Bakanı"
       },
       {
         "name": "Fide Kürşat",
         "constituency": "İskele",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Tarım Bakanı"
       },
       {
         "name": "Fikri Toros",
@@ -10385,7 +10389,8 @@
         "name": "Filiz Besim",
         "constituency": "Lefkoşa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Sağlık Bakanı"
       },
       {
         "name": "Hasan Küçük",
@@ -10460,10 +10465,11 @@
         "note": ""
       },
       {
-        "name": "Sıla Usar",
+        "name": "Sıla Usar İncirli",
         "constituency": "Lefkoşa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Başbakan"
       },
       {
         "name": "Sunat Atun",
@@ -10481,7 +10487,8 @@
         "name": "Teberrüken Uluçay",
         "constituency": "Gazimağusa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Maliye ve Ekonomi Bakanı"
       },
       {
         "name": "Ünal Üstel",
@@ -10493,7 +10500,8 @@
         "name": "Ürün Solyalı",
         "constituency": "Lefkoşa",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "İçişleri Bakanı"
       },
       {
         "name": "Yasemi Öztürk",
@@ -10505,7 +10513,8 @@
         "name": "Ongun Talat",
         "constituency": "Girne",
         "party": "CTP",
-        "note": ""
+        "note": "",
+        "title": "Bayındırlık ve Ulaştırma Bakanı"
       },
       {
         "name": "Talip Atalay",
@@ -10529,7 +10538,8 @@
         "name": "Zeki Çeler",
         "constituency": "Lefkoşa",
         "party": "TDP",
-        "note": ""
+        "note": "",
+        "title": "Başbakan Yardımcısı, Çalışma ve Sosyal Güvenlik Bakanı"
       },
       {
         "name": "Eda Yenen",
@@ -10590,6 +10600,15 @@
         "constituency": "Lefke",
         "party": "UBP",
         "note": ""
+      }
+    ],
+    "external_ministers": [
+      {
+        "name": "Mürüde Çelikağ",
+        "constituency": "",
+        "party": "TDP",
+        "title": "Çevre, İklim ve Kültür Bakanı",
+        "note": "Meclis dışından bakan (CTP–TDP Hükümeti)"
       }
     ]
   }

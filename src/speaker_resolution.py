@@ -67,7 +67,8 @@ ROSTERS_PATH = Path(__file__).resolve().parent.parent / "data" / "official_roste
 # KKTC Cumhuriyet Meclisi term years (used to give roster members an activity window)
 KKTC_TERM_YEARS = {
     1: (1985, 1990), 2: (1990, 1993), 3: (1993, 1998), 4: (1998, 2003), 5: (2003, 2005),
-    6: (2005, 2009), 7: (2009, 2013), 8: (2013, 2018), 9: (2018, 2022), 10: (2022, 2027),
+    6: (2005, 2009), 7: (2009, 2013), 8: (2013, 2018), 9: (2018, 2022), 10: (2022, 2026),
+    11: (2026, 2031),
 }
 
 PERSON_ROLES = {"milletvekili_bakan", "baskan", "gecici_baskan", "katip"}
@@ -310,7 +311,7 @@ def roster_years(rosters: dict) -> dict[str, set[int]]:
         if donem not in KKTC_TERM_YEARS:
             continue
         y0, y1 = KKTC_TERM_YEARS[donem]
-        for mem in term.get("members", []):
+        for mem in term.get("members", []) + term.get("external_ministers", []):
             fk = fold(mem.get("name", ""))
             if fk:
                 out[fk].update(range(y0, y1 + 1))
@@ -336,7 +337,7 @@ class SpeakerResolver:
         r_years = roster_years(rosters or {})
         roster_display = {}
         for term in (rosters or {}).values():
-            for mem in term.get("members", []):
+            for mem in term.get("members", []) + term.get("external_ministers", []):
                 if mem.get("name"):
                     roster_display.setdefault(fold(mem["name"]), mem["name"])
 
